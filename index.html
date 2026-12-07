@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>민주쌤의 동아리 평어 도우미</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+  <style>
+    :root {
+      --primary: #ffb86c;
+      --primary-hover: #ffd09b;
+      --bg: #f6f2ff;
+      --card: #fffdff;
+      --border: #242138;
+      --text: #242138;
+      --muted: #575366;
+      --blue: #d6c8ff;
+      --mint: #b8ebd4;
+      --coral: #ffb5c2;
+      --lavender: #e6deff;
+    }
+    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body {
+      margin: 0;
+      color: var(--text);
+      padding: clamp(12px, 3vw, 30px);
+      background: radial-gradient(#d8cdf5 1.1px, transparent 1.1px) 0 0 / 16px 16px var(--bg);
+    }
+    .container { max-width: 1140px; margin: 0 auto; }
+    header, .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 5px 5px 0 var(--border);
+      padding: clamp(14px, 3vw, 24px);
+      margin-bottom: 22px;
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(135deg, #ffd1c1 0%, #e4d4ff 100%);
+      gap: 14px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; color: var(--text); font-size: clamp(20px, 3vw, 29px); font-weight: 850; }
+    header h1::before { content: "🎨 "; }
+    .header-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .badge {
+      font-size: 12.5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: white;
+      color: var(--text);
+      border: 2px solid var(--border);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .header-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #fffefa;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--border);
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .toolbar-left input[type="text"] {
+      width: 210px;
+      padding: 7px 11px;
+      font-size: 13px;
+      background: #fffdf5;
+    }
+    .header-toolbar button {
+      padding: 7px 12px;
+      font-size: 13px;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    .card h2 { margin: 0 0 12px 0; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; line-height: 1.4; }
+    .step-num {
+      min-width: 30px; width: 30px; height: 30px;
+      border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800;
+      border: 2px solid var(--border); color: var(--text);
+      box-shadow: 2px 2px 0 var(--border);
+    }
+    .card:nth-of-type(1) .step-num { background: var(--blue); }
+    .card:nth-of-type(2) .step-num { background: var(--mint); }
+    .card:nth-of-type(3) .step-num { background: var(--coral); }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], input[type="password"], select {
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 0;
+      background: #fffdf5;
+      color: var(--text);
+    }
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      resize: vertical;
+      line-height: 1.5;
+      font-family: inherit;
+      background: #fffdf5;
+      color: var(--text);
+    }
+    button, .tab-btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      background: var(--primary);
+      border: 2px solid var(--border);
+      color: var(--text);
+      box-shadow: 3px 3px 0 var(--border);
+      font-weight: 750;
+      transition: 0.15s;
+    }
+    button:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--border); }
+    button.secondary { background: var(--mint); }
+    button.secondary:hover { background: #d3f6e9; }
+    button.blue-btn { background: var(--blue); }
+    button.blue-btn:hover { background: #e6dcff; }
+    button.danger { background: var(--coral); }
+    button.guide-btn { background: var(--primary); }
+    button.mini-btn { padding: 5px 9px; font-size: 12px; background: var(--blue); box-shadow: 2px 2px 0 var(--border); white-space: nowrap; }
+    button.suggest-btn { padding: 5px 9px; font-size: 11.5px; background: #ffe3c2; box-shadow: 2px 2px 0 var(--border); white-space: nowrap; }
+    button:disabled, button:disabled:hover { background: #e3e1e7; box-shadow: none; transform: none; cursor: not-allowed; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { background: white; padding: 7px 14px; font-size: 13px; border-radius: 6px; }
+    .tab-btn.active { background: var(--blue); }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+      background: #f5f0ff;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      background: #e6dcff;
+      border-style: solid;
+      transform: translateY(-1px);
+    }
+    .help { font-size: 13px; color: var(--muted); margin: 6px 0 0 0; line-height: 1.55; }
+    .api-guide-box {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #f5f0ff;
+      font-size: 13px;
+      line-height: 1.6;
+      font-weight: 600;
+    }
+
+    /* 1단계 내: 명렬표 등록 + 7개 부서 사전 등록 영역 */
+    .step1-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    @media (max-width: 860px) {
+      .step1-grid { grid-template-columns: 1fr; }
+    }
+    .sub-panel {
+      padding: 14px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: #fffdf5;
+    }
+    .sub-panel h3 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+      font-weight: 850;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .roster-status-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #f5f0ff;
+      font-size: 13px;
+      line-height: 1.5;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+
+    .dept-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+      min-height: 36px;
+    }
+    .dept-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      background: var(--mint);
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .dept-chip button {
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      padding: 0 2px;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1;
+    }
+    .dept-chip button:hover {
+      transform: none;
+      color: #b91c1c;
+    }
+
+    .privacy-notice {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 5px 10px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: var(--coral);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    /* 2단계: 동아리 작업 툴바 */
+    .club-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #fffdf5;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 3px 3px 0 var(--border);
+      margin-bottom: 12px;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .filter-pill select {
+      border: none;
+      background: transparent;
+      padding: 0 4px;
+      font-weight: 800;
+      font-size: 13.5px;
+      flex: none;
+    }
+
+    .overwrite-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 7px 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fffdf5;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .progress-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: var(--blue);
+      box-shadow: 3px 3px 0 var(--border);
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 14px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-bar-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.3s; }
+
+    .summary-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .chip {
+      padding: 5px 11px;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      background: var(--mint);
+      font-size: 12.5px;
+      font-weight: 750;
+    }
+    .chip.pending { background: #ffe3c2; }
+    .chip.done { background: var(--blue); }
+
+    /* 메인 작업 테이블 (번호 / 이름 / 부서 선택 / 활동 내용 + 추천 / 동아리 평어 / 재생성) */
+    .grid-wrapper {
+      margin-top: 8px;
+      overflow-x: auto;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    table.club-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    table.club-table th, table.club-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 9px;
+      vertical-align: middle;
+    }
+    table.club-table th {
+      background: #6f5bc7;
+      color: #ffffff;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.club-table tr:nth-child(even) td { background: #fcfcfd; }
+    table.club-table td.center { text-align: center; }
+
+    select.cell-dept-select {
+      min-width: 126px;
+      padding: 7px 8px;
+      font-size: 13px;
+      font-weight: 750;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fffdf5;
+    }
+    select.cell-dept-select:focus {
+      border: 2px solid var(--border);
+      background: #ffffff;
+      outline: none;
+    }
+
+    .activity-cell-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 220px;
+    }
+    .activity-top-bar {
+      display: flex;
+      justify-content: flex-end;
+    }
+    textarea.cell-activity {
+      width: 100%;
+      min-height: 52px;
+      padding: 7px 9px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      background: #fffdf5;
+      resize: vertical;
+    }
+    textarea.cell-report {
+      width: 100%;
+      min-width: 340px;
+      min-height: 62px;
+      padding: 8px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      background: #fffdf5;
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    textarea.cell-activity:focus, textarea.cell-report:focus {
+      border: 2px solid var(--border);
+      background: #ffffff;
+      outline: none;
+    }
+
+    .report-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      padding: 0 2px;
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .tag-ai { background: var(--blue); }
+    .tag-manual { background: var(--mint); }
+    .tag-dirty { background: var(--primary); }
+
+    /* 모달 팝업 공통 스타일 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 33, 56, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 7px 7px 0 var(--border);
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #ffd1c1 0%, #e4d4ff 100%);
+      border-bottom: 2px solid var(--border);
+      gap: 10px;
+    }
+    .modal-header h3 { margin: 0; font-size: 18px; font-weight: 850; }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+    .guide-section {
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fffdf5;
+    }
+    .guide-section h4 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .guide-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .guide-section ul, .guide-section ol { margin: 6px 0 0 0; padding-left: 20px; }
+    .guide-section li { margin-bottom: 5px; }
+    .api-step-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #f5f0ff;
+      font-size: 13.5px;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 2px solid var(--border);
+      background: #f6f2ff;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* 활동 추천 후보 리스트 */
+    .suggest-candidate-btn {
+      width: 100%;
+      text-align: left;
+      background: #fffdf5;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      margin-bottom: 8px;
+      box-shadow: 2px 2px 0 var(--border);
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .suggest-candidate-btn:hover {
+      background: #ffe3c2;
+      transform: translateY(-1px);
+    }
+
+    .status-bar {
+      position: fixed;
+      bottom: 20px;
+      right: 16px;
+      max-width: calc(100vw - 32px);
+      background: #ffe3c2;
+      color: var(--text);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0 var(--border);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: none;
+      z-index: 999;
+      overflow-wrap: anywhere;
+    }
+    :where(button, input, textarea, select):focus-visible { outline: 3px solid #2654b4; outline-offset: 3px; }
+    @media (max-width: 680px) {
+      .header-toolbar, .club-toolbar { flex-direction: column; align-items: stretch; }
+      .toolbar-left, .toolbar-right, .toolbar-group { width: 100%; }
+      .toolbar-left input[type="text"] { flex: 1; width: auto; }
+      .row { align-items: stretch; }
+      .row > input[type="text"], .row > input[type="password"], .row > button { flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>민주쌤의 동아리 평어 도우미</h1>
+          <p class="help" style="color:#242138; font-weight:600;">1단계에서 명렬표와 동아리 부서(약 7개)를 등록해 두면, 2단계에서 <strong>부서 선택 · 활동 내용 작성(추천 받기 지원) · 평어 자동 생성 및 직접 수정</strong> 후 엑셀로 바로 내려받을 수 있습니다.</p>
+        </div>
+        <div class="header-badges">
+          <span class="badge" id="termBadge">학기 미지정</span>
+          <span class="badge" id="apiStatus">API 키 확인 중...</span>
+          <span class="badge" id="apiTestStatus" style="display:none;"></span>
+        </div>
+      </div>
+
+      <div class="header-toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="termLabelInput" placeholder="학년도·학기 (예: 2026학년도 1학기)">
+          <button class="secondary" onclick="handleSaveTermLabel()">학기 저장</button>
+        </div>
+        <div class="toolbar-right">
+          <button class="guide-btn" onclick="openGuideModal()">📖 사용설명 보기</button>
+          <button class="secondary" onclick="handleExportBackupJson()">💾 백업</button>
+          <button class="secondary" onclick="document.getElementById('backupFileInput').click()">📂 복원</button>
+          <button class="danger" onclick="handleNewTermReset()">🔄 새 학기 리셋</button>
+          <input type="file" id="backupFileInput" accept=".json" style="display:none" onchange="handleImportBackupJson(event)">
+        </div>
+      </div>
+    </header>
+
+    <!-- 0단계: Gemini API 키 설정 -->
+    <div class="card">
+      <h2><span class="step-num">0</span> AI 평어 생성 엔진 설정 (최초 1회만 등록)</h2>
+      <div class="row">
+        <input type="password" id="apiKeyInput" placeholder="Google AI Studio에서 발급받은 Gemini API 키 입력">
+        <button onclick="handleSaveApiKey()">API 키 저장</button>
+        <button class="secondary" id="testApiBtn" onclick="handleTestApiConnection()">연결 테스트</button>
+      </div>
+      <div class="api-guide-box">
+        교과 평어 도우미에서 이미 Gemini API 키를 저장하셨다면 자동으로 연동되어 있어요.<br>
+        새 학기에도 키를 다시 넣지 말고 연결 테스트를 누르세요. ‘연결 테스트 성공’이 뜨면 바로 사용할 수 있어요.
+      </div>
+    </div>
+
+    <!-- 1단계: 명렬표 불러오기 + 우리 반/학년 동아리 부서(약 7개) 먼저 등록 -->
+    <div class="card">
+      <h2><span class="step-num">1</span> 명렬표 불러오기 및 동아리 부서 등록</h2>
+      <div class="step1-grid">
+        <!-- 왼쪽: 명렬표 불러오기 -->
+        <div class="sub-panel">
+          <h3><span>📋 학생 명렬표 불러오기</span></h3>
+          <div class="tabs" style="margin-bottom:8px;">
+            <button class="tab-btn active" id="rosterTabTextBtn" onclick="switchRosterTab('text')">번호·이름 붙여넣기</button>
+            <button class="tab-btn" id="rosterTabFileBtn" onclick="switchRosterTab('file')">파일 첨부 (.xlsx/.hwp/.hwpx)</button>
+          </div>
+
+          <div id="rosterTextPane">
+            <textarea id="rosterTextInput" rows="3" placeholder="번호와 이름을 복사해 붙여넣으세요. (예: 1 민주쌤)&#10;번호와 이름이 한 줄씩 번갈아 있어도 자동 인식됩니다."></textarea>
+            <div class="row" style="margin-top:8px;">
+              <button onclick="handleRosterTextImport()">명렬표 반영</button>
+              <button class="secondary" onclick="handleLoadSampleRoster()">샘플 명단 불러오기</button>
+            </div>
+          </div>
+
+          <div id="rosterFilePane" style="display:none;">
+            <div class="drop-zone" id="rosterDropZone" onclick="document.getElementById('rosterFileInput').click()">
+              <strong>엑셀(.xlsx, .xls, .csv) 또는 한글(.hwp, .hwpx) 명렬표 드래그·선택</strong>
+              <input type="file" id="rosterFileInput" accept=".xlsx,.xls,.csv,.hwp,.hwpx" style="display:none" onchange="handleRosterFileChange(event)">
+            </div>
+          </div>
+
+          <div class="roster-status-box" id="rosterSummaryBox">등록된 명렬표가 없습니다.</div>
+        </div>
+
+        <!-- 오른쪽: 동아리 부서 사전 등록 (보통 7개 내외) -->
+        <div class="sub-panel">
+          <h3>
+            <span>🏷️ 동아리 부서 등록 (보통 7개)</span>
+            <button type="button" class="mini-btn" onclick="handleLoadDefault7Clubs()">기본 7개 채우기</button>
+          </h3>
+          <div class="row">
+            <input type="text" id="newDeptInput" placeholder="부서명 입력 후 Enter (예: 웹툰부)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleAddDept(); }">
+            <button type="button" class="secondary" onclick="handleAddDept()">부서 추가</button>
+          </div>
+          <div class="dept-chip-list" id="deptChipList"></div>
+          <p class="help">등록한 부서는 2단계 표의 <strong>부서 선택 드롭다운</strong>과 <strong>부서별 일괄 배정</strong>에 바로 나타납니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2단계: 부서 선택 · 구체적 활동 내용 작성(추천 받기) · 평어 생성 및 직접 수정 · 엑셀 출력 -->
+    <div class="card">
+      <h2><span class="step-num">2</span> 부서 선택 · 활동 내용 작성(💡 추천 받기) · 평어 생성 및 직접 수정</h2>
+      <div class="privacy-notice">🔒 안심 설계: AI 생성 시 학생 실명은 제외되고 [부서]와 [활동 내용]만 안전하게 전송됩니다</div>
+
+      <div class="club-toolbar">
+        <div class="toolbar-group">
+          <button type="button" class="blue-btn" onclick="openAssignDeptModal()">🏷️ 부서별 학생 일괄 배정</button>
+          <div class="filter-pill">
+            <span>🔍 부서 필터:</span>
+            <select id="deptFilterSelect" onchange="renderClubTable()">
+              <option value="ALL">전체 학생 보기</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <button type="button" id="generateAllBtn" onclick="handleGenerateAllClubReports()">✨ 전체 평어 자동 생성</button>
+          <button type="button" class="blue-btn" onclick="handleDownloadClubExcel()">📊 엑셀(.xlsx) 다운로드</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="overwrite-option">
+          <input type="checkbox" id="overwriteClubCheck" style="width:16px; height:16px;">
+          <span>활동 내용을 수정하지 않은 학생의 기존 '동아리 평어'도 전부 새로 덮어쓰기 (미체크 시 미작성·활동수정 학생만 생성)</span>
+        </label>
+      </div>
+
+      <div class="progress-box" id="progressBox">
+        <div id="progressText" style="font-size: 14px; font-weight: 800;">평어 생성 준비 중...</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+      </div>
+
+      <div class="summary-chips" id="summaryChips"></div>
+      <div id="clubTableContainer"></div>
+    </div>
+  </div>
+
+  <!-- 부서별 학생 일괄 배정 모달 -->
+  <div class="modal-backdrop" id="assignDeptModalBackdrop" onclick="if(event.target.id==='assignDeptModalBackdrop') closeAssignDeptModal()">
+    <div class="modal-card" style="max-width: 560px;" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🏷️ 부서별 학생 일괄 배정</h3>
+        <button class="danger" onclick="closeAssignDeptModal()">닫기</button>
+      </div>
+      <div class="modal-body">
+        <p class="help" style="margin-top:0; margin-bottom:12px;">
+          1단계에서 등록한 부서를 선택하고, 해당 부서에 속할 학생들의 번호(또는 범위)를 입력하면 한 번에 부서가 배정됩니다.
+        </p>
+        <div style="margin-bottom:12px;">
+          <label style="display:block; font-weight:800; margin-bottom:5px;">배정할 부서 선택</label>
+          <select id="assignTargetDeptSelect" style="width:100%;"></select>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="display:block; font-weight:800; margin-bottom:5px;">대상 출석번호 (쉼표·공백·범위 가능, 예: 1, 2, 5~8)</label>
+          <input type="text" id="assignNumbersInput" placeholder="예: 1, 3, 5~9" style="width:100%;">
+        </div>
+        <div>
+          <label style="display:block; font-weight:800; margin-bottom:5px;">함께 채울 공통 활동 내용 (선택 사항 · 비워두면 유지)</label>
+          <input type="text" id="assignCommonActivityInput" placeholder="예: 줄넘기 왕중왕전 연습을 함" style="width:100%;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="secondary" onclick="closeAssignDeptModal()">취소</button>
+        <button onclick="applyBulkDeptAssignment()">일괄 배정 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 활동 내용 추천 받기 모달 -->
+  <div class="modal-backdrop" id="suggestModalBackdrop" onclick="if(event.target.id==='suggestModalBackdrop') closeSuggestModal()">
+    <div class="modal-card" style="max-width: 600px;" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="suggestModalTitle">💡 구체적 활동 내용 추천</h3>
+        <button class="danger" onclick="closeSuggestModal()">닫기 (ESC)</button>
+      </div>
+      <div class="modal-body">
+        <p class="help" style="margin-top:0; margin-bottom:12px;" id="suggestModalSub">
+          부서에 맞는 구체적 활동 문구를 클릭하면 해당 학생의 <strong>활동 내용</strong> 칸에 바로 입력됩니다.
+        </p>
+        <div id="suggestCandidatesList"></div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="secondary" id="aiMoreSuggestBtn" onclick="requestAiActivitySuggestions()">🤖 AI로 새로운 활동 아이디어 더 받기</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeSuggestModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사용 설명서 모달 -->
+  <div class="modal-backdrop" id="guideModalBackdrop" onclick="if(event.target.id==='guideModalBackdrop') closeGuideModal()">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>📖 민주쌤의 동아리 평어 도우미 — 사용 설명서</h3>
+        <button class="danger" onclick="closeGuideModal()">닫기 (ESC)</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-section">
+          <h4><span class="guide-pill" style="background:#b5e7ff;">0단계</span> Gemini API 키 설정 (최초 1회)</h4>
+          <div class="api-step-box">
+            <ul>
+              <li>교과 평어 도우미에 저장해 둔 Gemini API 키가 있으면 자동으로 연결됩니다.</li>
+              <li>처음 사용하는 경우 <strong>Google AI Studio</strong>(<code>aistudio.google.com</code>)에서 키를 발급받아 저장 후 <strong>[연결 테스트]</strong>를 눌러주세요.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-section">
+          <h4><span class="guide-pill" style="background:#bcebd8;">1단계</span> 명렬표 불러오기 &amp; 동아리 부서 등록</h4>
+          <ul>
+            <li><strong>명렬표 불러오기:</strong> 번호·이름을 복사해 붙여넣거나 엑셀(<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>)·한글(<code>.hwp</code>, <code>.hwpx</code>) 파일을 드래그해 등록합니다.</li>
+            <li><strong>동아리 부서 사전 등록:</strong> 우리 반/학년 동아리 부서(보통 7개)를 미리 추가해 두면 2단계에서 드롭다운으로 간편하게 고를 수 있습니다. (<strong>[기본 7개 채우기]</strong> 버튼으로 웹툰부·줄넘기부·뜨개질부·체스부·그리기부·보드게임부·댄스부를 한 번에 넣을 수도 있습니다.)</li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h4><span class="guide-pill" style="background:#ffc0ac;">2단계</span> 부서 선택 · 활동 추천 받기 · 평어 생성 및 직접 수정</h4>
+          <ul>
+            <li><strong>부서별 일괄 배정:</strong> <strong>[🏷️ 부서별 학생 일괄 배정]</strong>을 누르면 특정 부서에 해당하는 출석번호(예: <code>1, 3, 5~8</code>)를 한 번에 배정할 수 있습니다.</li>
+            <li><strong>💡 활동 추천 기능:</strong> 활동 내용이 떠오르지 않을 때 행의 <strong>[💡 활동 추천]</strong> 버튼을 누르면 부서 맞춤형 활동 후보가 뜨며, 클릭 시 즉시 입력됩니다. (AI로 새로운 활동 아이디어 추가 생성도 가능)</li>
+            <li><strong>평어 생성 &amp; 직접 수정:</strong> <code>[만년]동아리 평어 작성 도구</code> 시트 문체(85~135자 내외 1문장, <code>~함.</code>·<code>~보여줌.</code>·<code>~돋보임.</code> 종결)에 맞춰 평어를 생성하며, 평어 칸을 클릭해 직접 고치면 즉시 자동 저장됩니다.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeGuideModal()">확인 및 닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <script>
+    const GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const SHARED_API_KEY_STORAGE = "pyeongeo_standalone_api_key";
+    const SHARED_STUDENTS_STORAGE = "pyeongeo_standalone_students";
+
+    const CLUB_KEYS = {
+      TERM_LABEL: "club_pyeongeo_term_label",
+      DEPTS: "club_pyeongeo_depts_v2",
+      ROWS: "club_pyeongeo_rows_v2"
+    };
+
+    const DEFAULT_7_CLUBS = [
+      "웹툰부", "줄넘기부", "뜨개질부", "체스부", "그리기부", "보드게임부", "댄스부"
+    ];
+
+    const PRESET_ACTIVITIES_BY_DEPT = {
+      "웹툰부": [
+        "탈출 소재 이야기를 만화로 그림",
+        "학교 공감 이야기를 만화로 그림",
+        "학교 개그를 만화로 그림",
+        "일상 에피소드를 웹툰 형식으로 구성해 그림"
+      ],
+      "줄넘기부": [
+        "줄넘기 왕중왕전 연습을 함",
+        "노래에 맞춰 음악줄넘기를 계획하고 연습함",
+        "동아리 발표회에서 음악줄넘기와 왕중왕전을 선보임",
+        "다양한 줄넘기 뛰기 동작을 연습하며 기록을 높임"
+      ],
+      "뜨개질부": [
+        "뜨개질로 키링을 만듦",
+        "뜨개질로 목도리를 만듦",
+        "뜨개질로 만든 작품을 동아리 발표회에서 전시함",
+        "코바늘 기초 기법을 익혀 소품을 완성함"
+      ],
+      "체스부": [
+        "체스 기술을 알아보고 친구와 체스 대결을 함",
+        "전략을 세워서 친구와 체스 대결을 함",
+        "동아리 발표회에서 체스 기술을 설명함",
+        "체스 기물의 이동 규칙과 기초 전술을 익힘"
+      ],
+      "그리기부": [
+        "디지털 회화 프로그램을 이용하여 새 그림을 그림",
+        "디지털 회화 프로그램을 이용하여 건물 그림을 그림",
+        "디지털 회화 프로그램을 이용하여 탑 그림을 그림",
+        "동아리 발표회에서 디지털 회화 작품을 설명하며 발표함"
+      ],
+      "보드게임부": [
+        "꼬치의 달인, 할리갈리 보드게임을 함",
+        "우노, 원카드 보드게임을 함",
+        "스도쿠 보드게임을 함",
+        "친구들과 규칙을 지키며 협동·전략 보드게임을 즐김"
+      ],
+      "댄스부": [
+        "노래를 선정하고 안무를 따서 연습을 함",
+        "안무를 연습하여 동아리 발표회에서 퀴즈로 냄",
+        "모둠별로 안무를 맞추며 호흡을 연습함",
+        "동아리 발표회 무대를 위해 곡의 느낌을 살려 안무를 연습함"
+      ]
+    };
+
+    const GENERAL_SUGGESTIONS = [
+      "부서 활동에 성실히 참여하며 기초 기능을 익힘",
+      "친구들과 아이디어를 나누며 모둠 활동에 참여함",
+      "동아리 발표회를 준비하며 맡은 역할을 수행함",
+      "창의적인 아이디어를 구상하여 결과물을 완성함"
+    ];
+
+    const FORBIDDEN_WORDS = [
+      "완벽", "동학년 대비", "영재성", "단연",
+      "최고", "전문가 수준", "무척", "실수없이", "실수 없이"
+    ];
+
+    let clubDepts = [];
+    let clubRows = [];
+    let isGenerating = false;
+    let currentSuggestRowId = null;
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function sanitizeErrorMessage(rawMsg) {
+      let msg = String(rawMsg || "");
+      msg = msg.replace(/AIza[0-9A-Za-z\-_]{10,}/g, "[REDACTED_KEY]");
+      msg = msg.replace(/key=[^&\s"']+/gi, "key=[REDACTED]");
+      return msg;
+    }
+
+    function showStatus(msg, duration = 0) {
+      const bar = document.getElementById("statusBar");
+      bar.textContent = msg;
+      bar.style.display = "block";
+      if (duration > 0) {
+        setTimeout(() => { bar.style.display = "none"; }, duration);
+      }
+    }
+
+    function hideStatus() {
+      document.getElementById("statusBar").style.display = "none";
+    }
+
+    function switchRosterTab(mode) {
+      document.getElementById("rosterTextPane").style.display = mode === "text" ? "block" : "none";
+      document.getElementById("rosterFilePane").style.display = mode === "file" ? "block" : "none";
+      document.getElementById("rosterTabTextBtn").classList.toggle("active", mode === "text");
+      document.getElementById("rosterTabFileBtn").classList.toggle("active", mode === "file");
+    }
+
+    function openGuideModal() {
+      document.getElementById("guideModalBackdrop").classList.add("open");
+    }
+
+    function closeGuideModal() {
+      document.getElementById("guideModalBackdrop").classList.remove("open");
+    }
+
+    function openSuggestModal(rowId) {
+      currentSuggestRowId = rowId;
+      const row = clubRows.find(r => r.id === rowId);
+      if (!row) return;
+      const dept = row.dept.trim();
+      document.getElementById("suggestModalTitle").textContent =
+        `💡 ${row.no}번 ${row.name || "학생"} 활동 내용 추천${dept ? ` (${dept})` : ""}`;
+      document.getElementById("suggestModalSub").textContent = dept
+        ? `[${dept}] 활동에 어울리는 구체적 문구입니다. 원하는 항목을 클릭하면 바로 입력됩니다.`
+        : `부서가 아직 선택되지 않아 기본 활동 추천을 보여줍니다. 부서를 먼저 고르면 부서별 활동이 표시됩니다.`;
+
+      const candidates = PRESET_ACTIVITIES_BY_DEPT[dept] || GENERAL_SUGGESTIONS;
+      renderSuggestCandidates(candidates);
+      document.getElementById("suggestModalBackdrop").classList.add("open");
+    }
+
+    function closeSuggestModal() {
+      document.getElementById("suggestModalBackdrop").classList.remove("open");
+      currentSuggestRowId = null;
+    }
+
+    function renderSuggestCandidates(candidates) {
+      const list = document.getElementById("suggestCandidatesList");
+      list.textContent = "";
+      candidates.forEach(text => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "suggest-candidate-btn";
+        btn.textContent = "✍️ " + text;
+        btn.onclick = () => {
+          const row = clubRows.find(r => r.id === currentSuggestRowId);
+          if (row) {
+            row.activity = text;
+            row.dirty = true;
+            saveClubRows();
+            renderClubTable();
+            updateSummaryChips();
+            showStatus(`${row.no}번 ${row.name || "학생"} 활동 내용이 입력되었습니다.`, 2500);
+          }
+          closeSuggestModal();
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    async function requestAiActivitySuggestions() {
+      const row = clubRows.find(r => r.id === currentSuggestRowId);
+      if (!row) return;
+      const apiKey = localStorage.getItem(SHARED_API_KEY_STORAGE);
+      if (!apiKey) {
+        return alert("AI 추천을 받으려면 0단계에서 Gemini API 키를 먼저 저장해 주세요.");
+      }
+
+      const btn = document.getElementById("aiMoreSuggestBtn");
+      btn.disabled = true;
+      btn.textContent = "🤖 AI가 활동 아이디어 생성 중...";
+
+      try {
+        const dept = row.dept.trim() || "초등 동아리";
+        const prompt = `
+초등학교 [${dept}] 동아리 활동에서 학생이 수행할 수 있는 구체적이고 자연스러운 활동 내용 5가지를 추천해 주세요.
+각 항목은 "~함", "~만듦", "~그림", "~연습함" 같은 간략한 활동 서술 형태로 작성하고, 따옴표 없이 짧게 써주세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{ "suggestions": ["활동1", "활동2", "활동3", "활동4", "활동5"] }
+`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.8 }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const parsed = JSON.parse(json.candidates[0].content.parts[0].text);
+        if (Array.isArray(parsed.suggestions) && parsed.suggestions.length > 0) {
+          renderSuggestCandidates(parsed.suggestions.map(s => String(s).replace(/["']/g, "").trim()));
+        }
+      } catch (err) {
+        alert("AI 활동 추천 중 오류: " + sanitizeErrorMessage(err.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🤖 AI로 새로운 활동 아이디어 더 받기";
+      }
+    }
+
+    function openAssignDeptModal() {
+      if (clubRows.length === 0) {
+        return alert("먼저 1단계에서 명렬표를 불러와 주세요.");
+      }
+      const sel = document.getElementById("assignTargetDeptSelect");
+      sel.textContent = "";
+      const allAvailableDepts = Array.from(new Set([...clubDepts, ...clubRows.map(r => r.dept.trim()).filter(Boolean)]));
+      if (allAvailableDepts.length === 0) {
+        return alert("먼저 1단계 오른쪽에서 동아리 부서를 하나 이상 등록해 주세요.");
+      }
+      allAvailableDepts.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        sel.appendChild(opt);
+      });
+      document.getElementById("assignNumbersInput").value = "";
+      document.getElementById("assignCommonActivityInput").value = "";
+      document.getElementById("assignDeptModalBackdrop").classList.add("open");
+    }
+
+    function closeAssignDeptModal() {
+      document.getElementById("assignDeptModalBackdrop").classList.remove("open");
+    }
+
+    function parseNumberExpression(expr) {
+      const resultSet = new Set();
+      const parts = String(expr || "").split(/[,\s]+/).map(p => p.trim()).filter(Boolean);
+      for (const part of parts) {
+        const rangeMatch = part.match(/^(\d+)\s*[-~]\s*(\d+)$/);
+        if (rangeMatch) {
+          const start = parseInt(rangeMatch[1], 10);
+          const end = parseInt(rangeMatch[2], 10);
+          const lo = Math.min(start, end);
+          const hi = Math.max(start, end);
+          for (let n = lo; n <= hi; n++) resultSet.add(n);
+        } else if (/^\d+$/.test(part)) {
+          resultSet.add(parseInt(part, 10));
+        }
+      }
+      return resultSet;
+    }
+
+    function applyBulkDeptAssignment() {
+      const targetDept = document.getElementById("assignTargetDeptSelect").value;
+      const numSet = parseNumberExpression(document.getElementById("assignNumbersInput").value);
+      const commonAct = document.getElementById("assignCommonActivityInput").value.trim();
+
+      if (!targetDept) return alert("배정할 부서를 선택해 주세요.");
+      if (numSet.size === 0) return alert("배정할 학생의 출석번호를 입력해 주세요. (예: 1, 2, 5~8)");
+
+      let matchedCount = 0;
+      clubRows.forEach(row => {
+        const rowNo = parseInt(String(row.no).replace(/[^0-9]/g, ""), 10);
+        if (numSet.has(rowNo)) {
+          row.dept = targetDept;
+          if (commonAct) {
+            row.activity = commonAct;
+          }
+          row.dirty = true;
+          matchedCount++;
+        }
+      });
+
+      if (matchedCount === 0) {
+        return alert("입력한 출석번호와 일치하는 학생을 찾지 못했습니다.");
+      }
+
+      saveClubRows();
+      closeAssignDeptModal();
+      updateDeptFilterOptions();
+      renderClubTable();
+      showStatus(`[${targetDept}] 부서에 학생 ${matchedCount}명을 배정했습니다.`, 3000);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeGuideModal();
+        closeSuggestModal();
+        closeAssignDeptModal();
+      }
+    });
+
+    function setupDropZone(zoneId, onFileDropped) {
+      const zone = document.getElementById(zoneId);
+      if (!zone) return;
+      ["dragenter", "dragover"].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove("dragover");
+        });
+      });
+      zone.addEventListener("drop", e => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          onFileDropped(files[0]);
+        }
+      });
+    }
+
+    function saveClubDepts() {
+      saveJson(CLUB_KEYS.DEPTS, clubDepts);
+    }
+
+    function saveClubRows() {
+      saveJson(CLUB_KEYS.ROWS, clubRows);
+    }
+
+    window.onload = function() {
+      setupDropZone("rosterDropZone", file => processRosterFile(file));
+
+      const savedDepts = loadJson(CLUB_KEYS.DEPTS, null);
+      if (Array.isArray(savedDepts) && savedDepts.length > 0) {
+        clubDepts = savedDepts;
+      } else {
+        clubDepts = [...DEFAULT_7_CLUBS];
+        saveClubDepts();
+      }
+
+      const savedRows = loadJson(CLUB_KEYS.ROWS, null);
+      if (Array.isArray(savedRows) && savedRows.length > 0) {
+        clubRows = savedRows;
+      } else {
+        const sharedStudents = loadJson(SHARED_STUDENTS_STORAGE, []);
+        if (Array.isArray(sharedStudents) && sharedStudents.length > 0) {
+          clubRows = sharedStudents.map((s, idx) => ({
+            id: "row_" + Date.now() + "_" + idx,
+            no: s.no,
+            name: s.name,
+            dept: "",
+            activity: "",
+            report: "",
+            dirty: false,
+            manualEdited: false
+          }));
+          saveClubRows();
+        }
+      }
+
+      refreshAllViews();
+    };
+
+    function refreshAllViews() {
+      const termLabel = localStorage.getItem(CLUB_KEYS.TERM_LABEL) ||
+                        localStorage.getItem("pyeongeo_standalone_term_label") || "";
+      document.getElementById("termLabelInput").value = termLabel;
+      document.getElementById("termBadge").textContent = termLabel || "학기 미지정";
+
+      const hasKey = Boolean(localStorage.getItem(SHARED_API_KEY_STORAGE));
+      const apiBadge = document.getElementById("apiStatus");
+      if (hasKey) {
+        apiBadge.textContent = "API 키 저장됨";
+        apiBadge.style.background = "#bcebd8";
+      } else {
+        apiBadge.textContent = "API 키 미등록";
+        apiBadge.style.background = "#ffc0ac";
+      }
+
+      renderRosterSummary();
+      renderDeptChips();
+      updateDeptFilterOptions();
+      renderClubTable();
+    }
+
+    // ==========================================================================
+    // 0단계: 학기 저장, 백업/복원, 새 학기 리셋, API 키 관리
+    // ==========================================================================
+    function handleSaveTermLabel() {
+      const val = document.getElementById("termLabelInput").value.trim();
+      localStorage.setItem(CLUB_KEYS.TERM_LABEL, val);
+      document.getElementById("termBadge").textContent = val || "학기 미지정";
+      showStatus("학년도·학기 표기가 저장되었습니다.", 2500);
+    }
+
+    function handleNewTermReset() {
+      if (isGenerating) {
+        return alert("현재 평어 생성이 진행 중입니다. 생성 완료 후 리셋해 주세요.");
+      }
+      const currentTerm = localStorage.getItem(CLUB_KEYS.TERM_LABEL) || "현재 학기";
+      if (!confirm(`[${currentTerm}] 동아리 평어 데이터를 초기화하고 새 학기를 시작하시겠습니까?\n(Gemini API 키는 유지됩니다.)`)) {
+        return;
+      }
+      localStorage.removeItem(CLUB_KEYS.TERM_LABEL);
+      localStorage.removeItem(CLUB_KEYS.ROWS);
+      clubRows = [];
+      clubDepts = [...DEFAULT_7_CLUBS];
+      saveClubDepts();
+      document.getElementById("rosterTextInput").value = "";
+      document.getElementById("progressBox").style.display = "none";
+      refreshAllViews();
+      showStatus("새 학기 리셋이 완료되었습니다!", 3500);
+    }
+
+    function handleExportBackupJson() {
+      const backupObj = {
+        app: "민주쌤의 동아리 평어 도우미",
+        exportedAt: new Date().toISOString(),
+        termLabel: localStorage.getItem(CLUB_KEYS.TERM_LABEL) || "",
+        depts: clubDepts,
+        clubRows: clubRows
+      };
+      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      const prefix = backupObj.termLabel ? backupObj.termLabel.replace(/\s+/g, "_") + "_" : "";
+      a.href = URL.createObjectURL(blob);
+      a.download = `${prefix}민주쌤_동아리평어_데이터백업.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function handleImportBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.clubRows)) throw new Error("유효한 백업 파일이 아닙니다.");
+          if (!confirm("선택한 백업 파일로 복원하시겠습니까?")) return;
+          if (parsed.termLabel !== undefined) localStorage.setItem(CLUB_KEYS.TERM_LABEL, parsed.termLabel);
+          if (Array.isArray(parsed.depts)) {
+            clubDepts = parsed.depts;
+            saveClubDepts();
+          }
+          clubRows = parsed.clubRows;
+          saveClubRows();
+          refreshAllViews();
+          showStatus("백업 데이터를 복원했습니다.", 3000);
+        } catch (err) {
+          alert("백업 복원 오류: " + err.message);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function handleSaveApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) return alert("API 키를 입력해 주세요.");
+      localStorage.setItem(SHARED_API_KEY_STORAGE, key);
+      document.getElementById("apiKeyInput").value = "";
+      refreshAllViews();
+      showStatus("API 키가 안전하게 저장되었습니다.", 3000);
+    }
+
+    async function handleTestApiConnection() {
+      const apiKey = localStorage.getItem(SHARED_API_KEY_STORAGE);
+      const testBadge = document.getElementById("apiTestStatus");
+      const btn = document.getElementById("testApiBtn");
+
+      testBadge.style.display = "inline-block";
+      if (!apiKey) {
+        testBadge.style.background = "#ffc0ac";
+        testBadge.textContent = "[키·권한 오류] 저장된 API 키가 없습니다.";
+        return;
+      }
+
+      btn.disabled = true;
+      testBadge.style.background = "#ffcb46";
+      testBadge.textContent = "연결 테스트 중...";
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: "OK" }] }],
+            generationConfig: { maxOutputTokens: 4, temperature: 0 }
+          })
+        });
+        if (res.ok) {
+          testBadge.style.background = "#bcebd8";
+          testBadge.textContent = "연결 테스트 성공";
+        } else {
+          testBadge.style.background = "#ffc0ac";
+          testBadge.textContent = `[키·권한 오류] HTTP ${res.status}`;
+        }
+      } catch (e) {
+        testBadge.style.background = "#ffc0ac";
+        testBadge.textContent = "[네트워크 오류] 연결을 확인해 주세요.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==========================================================================
+    // 1단계: 명렬표 불러오기 & 부서 사전 등록
+    // ==========================================================================
+    function renderRosterSummary() {
+      const box = document.getElementById("rosterSummaryBox");
+      box.textContent = "";
+      if (clubRows.length === 0) {
+        box.textContent = "등록된 명렬표가 없습니다.";
+        return;
+      }
+      const strong = document.createElement("strong");
+      strong.textContent = `총 ${clubRows.length}명 등록됨: `;
+      box.appendChild(strong);
+      box.appendChild(document.createTextNode(clubRows.map(r => `${r.no}번 ${r.name}`).join(", ")));
+    }
+
+    function renderDeptChips() {
+      const list = document.getElementById("deptChipList");
+      list.textContent = "";
+      if (clubDepts.length === 0) {
+        const span = document.createElement("span");
+        span.className = "help";
+        span.textContent = "등록된 부서가 없습니다. 부서를 추가해 주세요.";
+        list.appendChild(span);
+        return;
+      }
+      clubDepts.forEach((dept, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "dept-chip";
+        chip.appendChild(document.createTextNode(dept));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "×";
+        delBtn.title = `${dept} 삭제`;
+        delBtn.onclick = () => {
+          clubDepts.splice(idx, 1);
+          saveClubDepts();
+          renderDeptChips();
+          updateDeptFilterOptions();
+          renderClubTable();
+        };
+        chip.appendChild(delBtn);
+        list.appendChild(chip);
+      });
+    }
+
+    function handleAddDept() {
+      const inp = document.getElementById("newDeptInput");
+      const val = inp.value.trim();
+      if (!val) return alert("추가할 부서명을 입력해 주세요.");
+      if (clubDepts.includes(val)) {
+        return alert(`'${val}' 부서는 이미 등록되어 있습니다.`);
+      }
+      clubDepts.push(val);
+      saveClubDepts();
+      inp.value = "";
+      renderDeptChips();
+      updateDeptFilterOptions();
+      renderClubTable();
+      showStatus(`'${val}' 부서가 추가되었습니다.`, 2000);
+    }
+
+    function handleLoadDefault7Clubs() {
+      clubDepts = Array.from(new Set([...clubDepts, ...DEFAULT_7_CLUBS]));
+      saveClubDepts();
+      renderDeptChips();
+      updateDeptFilterOptions();
+      renderClubTable();
+      showStatus("기본 7개 부서가 채워졌습니다.", 2500);
+    }
+
+    function applyRosterList(students) {
+      if (!students || students.length === 0) {
+        return alert("유효한 학생 번호·이름을 찾지 못했습니다.");
+      }
+
+      // 기존에 같은 번호/이름으로 입력해 둔 부서·활동·평어가 있으면 최대한 보존
+      const existingByNo = {};
+      clubRows.forEach(r => { existingByNo[Number(r.no)] = r; });
+
+      const nextRows = students.map((stu, idx) => {
+        const prev = existingByNo[Number(stu.no)];
+        if (prev && prev.name === stu.name) {
+          return { ...prev, no: stu.no, name: stu.name };
+        }
+        return {
+          id: "row_" + Date.now() + "_" + idx,
+          no: stu.no,
+          name: stu.name,
+          dept: "",
+          activity: "",
+          report: "",
+          dirty: false,
+          manualEdited: false
+        };
+      });
+
+      if (clubRows.length > 0) {
+        if (!confirm(`총 ${nextRows.length}명의 명렬표로 갱신하시겠습니까?`)) return;
+      }
+
+      clubRows = nextRows;
+      saveClubRows();
+      refreshAllViews();
+      showStatus(`학생 ${clubRows.length}명의 명렬표가 등록되었습니다.`, 3000);
+    }
+
+    function handleRosterTextImport() {
+      const raw = document.getElementById("rosterTextInput").value.trim();
+      if (!raw) return alert("명렬표 텍스트를 입력해 주세요.");
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const students = [];
+      let pendingNo = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (["번호", "이름", "성명"].includes(line)) continue;
+
+        const onlyNo = line.match(/^(\d+)[\s\t.,)-]*$/);
+        if (onlyNo) {
+          pendingNo = parseInt(onlyNo[1], 10);
+          continue;
+        }
+
+        const sameLine = line.match(/^(\d+)[\s\t.,)-]+([가-힣a-zA-Z·\s]{2,15})$/);
+        if (sameLine) {
+          students.push({ no: parseInt(sameLine[1], 10), name: sameLine[2].trim() });
+          pendingNo = null;
+          continue;
+        }
+
+        if (pendingNo !== null) {
+          students.push({ no: pendingNo, name: line });
+          pendingNo = null;
+        }
+      }
+
+      applyRosterList(students);
+    }
+
+    function handleLoadSampleRoster() {
+      const sample = [
+        { no: 1, name: "강하준" }, { no: 2, name: "김강민" }, { no: 3, name: "김나현" },
+        { no: 4, name: "김루아" }, { no: 5, name: "김시현" }, { no: 6, name: "심우진" },
+        { no: 7, name: "이다인" }, { no: 8, name: "홍지아" }
+      ];
+      applyRosterList(sample);
+    }
+
+    function handleRosterFileChange(event) {
+      const file = event.target.files[0];
+      if (file) processRosterFile(file);
+      event.target.value = "";
+    }
+
+    async function extractTextFromHwpBinary(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      const oleSig = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+      for (let i = 0; i < 8; i++) {
+        if (bytes.length < 512 || bytes[i] !== oleSig[i]) throw new Error("올바른 .hwp 파일이 아닙니다.");
+      }
+      const sectorShift = view.getUint16(30, true);
+      const sectorSize = 1 << sectorShift;
+      const miniSectorShift = view.getUint16(32, true);
+      const miniSectorSize = 1 << miniSectorShift;
+      const firstDirSector = view.getUint32(48, true);
+      const miniCutoff = view.getUint32(56, true);
+      const firstMiniFatSector = view.getUint32(60, true);
+
+      function getSector(secId) {
+        const offset = (secId + 1) * sectorSize;
+        return bytes.subarray(offset, offset + sectorSize);
+      }
+      const fat = [];
+      for (let i = 0; i < 109; i++) {
+        const fatSec = view.getUint32(76 + i * 4, true);
+        if (fatSec < 0xFFFFFFFC) {
+          const sec = getSector(fatSec);
+          const secView = new DataView(sec.buffer, sec.byteOffset, sec.byteLength);
+          for (let j = 0; j < sectorSize / 4; j++) fat.push(secView.getUint32(j * 4, true));
+        }
+      }
+      function readChain(startSec, maxBytes) {
+        const chunks = [];
+        let total = 0, cur = startSec;
+        const visited = new Set();
+        while (cur < 0xFFFFFFFC && !visited.has(cur)) {
+          visited.add(cur);
+          const sec = getSector(cur);
+          chunks.push(sec);
+          total += sec.length;
+          if (maxBytes && total >= maxBytes) break;
+          cur = fat[cur];
+        }
+        const out = new Uint8Array(maxBytes ? Math.min(total, maxBytes) : total);
+        let pos = 0;
+        for (const ch of chunks) {
+          const copyLen = Math.min(ch.length, out.length - pos);
+          out.set(ch.subarray(0, copyLen), pos);
+          pos += copyLen;
+          if (pos >= out.length) break;
+        }
+        return out;
+      }
+      const dirBytes = readChain(firstDirSector);
+      const dirView = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
+      const decoderUtf16 = new TextDecoder("utf-16le");
+      const entries = [];
+      for (let i = 0; i + 128 <= dirBytes.length; i += 128) {
+        const nameLen = dirView.getUint16(i + 64, true);
+        if (nameLen === 0) continue;
+        const name = decoderUtf16.decode(dirBytes.subarray(i, i + nameLen - 2));
+        entries.push({
+          name,
+          etype: dirBytes[i + 66],
+          startSec: dirView.getUint32(i + 116, true),
+          streamSize: dirView.getUint32(i + 120, true)
+        });
+      }
+      const rootEntry = entries[0];
+      const miniStream = (rootEntry && rootEntry.startSec < 0xFFFFFFFC)
+        ? readChain(rootEntry.startSec, rootEntry.streamSize) : new Uint8Array(0);
+      const miniFat = [];
+      if (firstMiniFatSector < 0xFFFFFFFC) {
+        const mfBytes = readChain(firstMiniFatSector);
+        const mfView = new DataView(mfBytes.buffer, mfBytes.byteOffset, mfBytes.byteLength);
+        for (let j = 0; j < mfBytes.length / 4; j++) miniFat.push(mfView.getUint32(j * 4, true));
+      }
+      function readMiniChain(startSec, size) {
+        const out = new Uint8Array(size);
+        let pos = 0, cur = startSec;
+        const visited = new Set();
+        while (cur < 0xFFFFFFFC && pos < size && !visited.has(cur)) {
+          visited.add(cur);
+          const off = cur * miniSectorSize;
+          const copyLen = Math.min(miniSectorSize, size - pos);
+          out.set(miniStream.subarray(off, off + copyLen), pos);
+          pos += copyLen;
+          cur = miniFat[cur];
+        }
+        return out;
+      }
+      const streams = {};
+      for (const ent of entries) {
+        if (ent.etype === 2) {
+          streams[ent.name] = ent.streamSize < miniCutoff
+            ? readMiniChain(ent.startSec, ent.streamSize) : readChain(ent.startSec, ent.streamSize);
+        }
+      }
+      let isCompressed = true;
+      if (streams["FileHeader"] && streams["FileHeader"].length >= 40) {
+        const fhView = new DataView(streams["FileHeader"].buffer, streams["FileHeader"].byteOffset, 40);
+        isCompressed = Boolean(fhView.getUint32(36, true) & 1);
+      }
+      const sectionNames = Object.keys(streams).filter(n => /^Section\d+$/.test(n)).sort();
+      const extracted = [];
+      for (const secName of sectionNames) {
+        try {
+          const raw = (isCompressed && typeof pako !== "undefined") ? pako.inflateRaw(streams[secName]) : streams[secName];
+          const rView = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+          let idx = 0;
+          while (idx + 4 <= raw.length) {
+            const hdr = rView.getUint32(idx, true);
+            const tagId = hdr & 0x3FF;
+            let size = (hdr >> 20) & 0xFFF;
+            idx += 4;
+            if (size === 0xFFF) {
+              if (idx + 4 > raw.length) break;
+              size = rView.getUint32(idx, true);
+              idx += 4;
+            }
+            if (idx + size > raw.length) break;
+            if (tagId === 67) {
+              let line = "", p = idx;
+              const end = idx + size;
+              while (p + 1 < end) {
+                const code = rView.getUint16(p, true);
+                if ([1,2,3,4,5,6,7,8,9,11,12,14,15,16,17,18,21,22,23].includes(code)) { p += 16; continue; }
+                else if (code === 10 || code === 13) line += "\n";
+                else if (code >= 32) line += String.fromCharCode(code);
+                p += 2;
+              }
+              if (line.trim()) extracted.push(line.trim());
+            }
+            idx += size;
+          }
+        } catch (e) {}
+      }
+      if (extracted.length > 0) return extracted.join("\n");
+      if (streams["PrvText"]) return decoderUtf16.decode(streams["PrvText"]);
+      throw new Error("한글 파일에서 텍스트를 추출하지 못했습니다.");
+    }
+
+    async function extractTextFromHwpx(arrayBuffer) {
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      let fullText = "";
+      const sectionFiles = Object.keys(zip.files).filter(n => n.startsWith("Contents/section") && n.endsWith(".xml")).sort();
+      for (const secName of sectionFiles) {
+        const xmlStr = await zip.files[secName].async("string");
+        const xmlDoc = new DOMParser().parseFromString(xmlStr, "text/xml");
+        const nodes = xmlDoc.getElementsByTagName("*");
+        for (let i = 0; i < nodes.length; i++) {
+          if (nodes[i].localName === "t" && nodes[i].textContent) fullText += nodes[i].textContent + "\n";
+        }
+      }
+      return fullText;
+    }
+
+    async function processRosterFile(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (!["xlsx", "xls", "csv", "hwp", "hwpx"].includes(ext)) {
+        return alert("엑셀(.xlsx, .xls, .csv) 또는 한글(.hwp, .hwpx) 파일만 지원합니다.");
+      }
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        if (ext === "hwp" || ext === "hwpx") {
+          const text = ext === "hwp" ? await extractTextFromHwpBinary(arrayBuffer) : await extractTextFromHwpx(arrayBuffer);
+          const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const students = [];
+          let pendingNo = null;
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (/^\d+$/.test(line) && Number(line) <= 100) {
+              pendingNo = Number(line);
+              continue;
+            }
+            const same = line.match(/^(\d+)[\s.,)]+([가-힣a-zA-Z]{2,10})$/);
+            if (same && Number(same[1]) <= 100) {
+              students.push({ no: Number(same[1]), name: same[2] });
+              pendingNo = null;
+              continue;
+            }
+            if (pendingNo !== null && /^[가-힣a-zA-Z]{2,10}$/.test(line) && !["번호", "이름", "성명"].includes(line)) {
+              students.push({ no: pendingNo, name: line });
+              pendingNo = null;
+            }
+          }
+          applyRosterList(students);
+          return;
+        }
+
+        const wb = XLSX.read(new Uint8Array(arrayBuffer), { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        let startCol = 0, startRow = 0;
+        for (let r = 0; r < Math.min(rows.length, 10); r++) {
+          const idxNo = rows[r].findIndex(c => String(c).trim() === "번호");
+          const idxName = rows[r].findIndex(c => ["이름", "성명"].includes(String(c).trim()));
+          if (idxNo !== -1 && idxName !== -1) {
+            startCol = idxNo;
+            startRow = r + 1;
+            break;
+          }
+        }
+        const students = [];
+        for (let r = startRow; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+          const noRaw = String(row[startCol] || "").trim();
+          const nameRaw = String(row[startCol + 1] || "").trim();
+          if (!noRaw && !nameRaw) continue;
+          const no = parseInt(noRaw.replace(/[^0-9]/g, ""), 10);
+          if (!isNaN(no) && no > 0 && nameRaw) {
+            students.push({ no, name: nameRaw });
+          }
+        }
+        applyRosterList(students);
+      } catch (err) {
+        alert("파일 읽기 오류: " + err.message);
+      }
+    }
+
+    // ==========================================================================
+    // 2단계: 부서 선택 드롭다운 · 구체적 활동 내용 작성(추천 받기) · 평어 생성
+    // ==========================================================================
+    function getCombinedDeptList() {
+      const fromRows = clubRows.map(r => r.dept.trim()).filter(Boolean);
+      return Array.from(new Set([...clubDepts, ...fromRows]));
+    }
+
+    function updateDeptFilterOptions() {
+      const sel = document.getElementById("deptFilterSelect");
+      const prev = sel.value;
+      const depts = getCombinedDeptList();
+
+      sel.textContent = "";
+      const optAll = document.createElement("option");
+      optAll.value = "ALL";
+      optAll.textContent = `전체 학생 보기 (${clubRows.length}명)`;
+      sel.appendChild(optAll);
+
+      depts.forEach(d => {
+        const count = clubRows.filter(r => r.dept.trim() === d).length;
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = `${d} (${count}명)`;
+        sel.appendChild(opt);
+      });
+
+      if (clubRows.some(r => !r.dept.trim())) {
+        const unCount = clubRows.filter(r => !r.dept.trim()).length;
+        const optUn = document.createElement("option");
+        optUn.value = "__EMPTY__";
+        optUn.textContent = `부서 미선택 (${unCount}명)`;
+        sel.appendChild(optUn);
+      }
+
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = "ALL";
+      }
+    }
+
+    function updateSummaryChips() {
+      const box = document.getElementById("summaryChips");
+      box.textContent = "";
+      if (clubRows.length === 0) return;
+
+      const total = clubRows.length;
+      const deptAssigned = clubRows.filter(r => r.dept.trim()).length;
+      const doneCount = clubRows.filter(r => r.report && r.report.trim()).length;
+      const readyCount = clubRows.filter(r => r.dept.trim() && r.activity.trim() && (!r.report.trim() || r.dirty)).length;
+
+      const c1 = document.createElement("span");
+      c1.className = "chip";
+      c1.textContent = `총 인원: ${total}명 (부서 배정 ${deptAssigned}명)`;
+
+      const c2 = document.createElement("span");
+      c2.className = "chip done";
+      c2.textContent = `평어 완료: ${doneCount}명`;
+
+      const c3 = document.createElement("span");
+      c3.className = "chip pending";
+      c3.textContent = `생성 대기: ${readyCount}명`;
+
+      box.appendChild(c1);
+      box.appendChild(c2);
+      box.appendChild(c3);
+    }
+
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.max(54, el.scrollHeight + 2) + "px";
+    }
+
+    function renderClubTable() {
+      updateSummaryChips();
+      const container = document.getElementById("clubTableContainer");
+      container.textContent = "";
+
+      if (clubRows.length === 0) {
+        const p = document.createElement("p");
+        p.className = "help";
+        p.textContent = "1단계에서 명렬표를 먼저 불러오면 여기에 학생별 부서 선택·활동 작성·평어 생성 표가 나타납니다.";
+        container.appendChild(p);
+        return;
+      }
+
+      const filter = document.getElementById("deptFilterSelect").value;
+      const visibleRows = clubRows.filter(row => {
+        if (filter === "ALL") return true;
+        if (filter === "__EMPTY__") return !row.dept.trim();
+        return row.dept.trim() === filter;
+      });
+
+      const availableDepts = getCombinedDeptList();
+
+      const wrap = document.createElement("div");
+      wrap.className = "grid-wrapper";
+      const table = document.createElement("table");
+      table.className = "club-table";
+
+      const thead = document.createElement("thead");
+      const headTr = document.createElement("tr");
+      ["번호", "이름", "부서 선택", "구체적 활동 내용", "동아리 평어 (직접 수정 가능)", "개별 산출"].forEach(h => {
+        const th = document.createElement("th");
+        th.textContent = h;
+        headTr.appendChild(th);
+      });
+      thead.appendChild(headTr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+
+      visibleRows.forEach(row => {
+        const tr = document.createElement("tr");
+
+        const tdNo = document.createElement("td");
+        tdNo.className = "center";
+        tdNo.style.fontWeight = "750";
+        tdNo.textContent = row.no;
+        tr.appendChild(tdNo);
+
+        const tdName = document.createElement("td");
+        tdName.className = "center";
+        tdName.style.fontWeight = "750";
+        tdName.textContent = row.name;
+        tr.appendChild(tdName);
+
+        // 부서 선택 드롭다운 (1단계에서 등록한 부서 목록 기반)
+        const tdDept = document.createElement("td");
+        tdDept.className = "center";
+        const selDept = document.createElement("select");
+        selDept.className = "cell-dept-select";
+
+        const optBlank = document.createElement("option");
+        optBlank.value = "";
+        optBlank.textContent = "부서 선택...";
+        selDept.appendChild(optBlank);
+
+        availableDepts.forEach(d => {
+          const opt = document.createElement("option");
+          opt.value = d;
+          opt.textContent = d;
+          selDept.appendChild(opt);
+        });
+
+        selDept.value = row.dept || "";
+        selDept.onchange = () => {
+          row.dept = selDept.value;
+          row.dirty = true;
+          saveClubRows();
+          updateDeptFilterOptions();
+          updateSummaryChips();
+        };
+        tdDept.appendChild(selDept);
+        tr.appendChild(tdDept);
+
+        // 구체적 활동 내용 + [💡 활동 추천] 버튼
+        const tdAct = document.createElement("td");
+        const actWrap = document.createElement("div");
+        actWrap.className = "activity-cell-wrap";
+
+        const topBar = document.createElement("div");
+        topBar.className = "activity-top-bar";
+        const suggestBtn = document.createElement("button");
+        suggestBtn.type = "button";
+        suggestBtn.className = "suggest-btn";
+        suggestBtn.textContent = "💡 활동 추천";
+        suggestBtn.onclick = () => openSuggestModal(row.id);
+        topBar.appendChild(suggestBtn);
+
+        const txtAct = document.createElement("textarea");
+        txtAct.className = "cell-activity";
+        txtAct.placeholder = "구체적 활동을 적거나 [💡 활동 추천]을 눌러보세요";
+        txtAct.value = row.activity;
+        txtAct.addEventListener("input", () => {
+          autoResize(txtAct);
+          row.activity = txtAct.value;
+          row.dirty = true;
+          saveClubRows();
+          updateSummaryChips();
+        });
+
+        actWrap.appendChild(topBar);
+        actWrap.appendChild(txtAct);
+        tdAct.appendChild(actWrap);
+        tr.appendChild(tdAct);
+
+        // 동아리 평어 (직접 수정 시 실시간 자동 저장)
+        const tdRep = document.createElement("td");
+        const txtRep = document.createElement("textarea");
+        txtRep.className = "cell-report";
+        txtRep.placeholder = "부서와 활동 내용을 입력한 뒤 평어를 생성하거나 직접 작성·수정하세요.";
+        txtRep.value = row.report || "";
+
+        const meta = document.createElement("div");
+        meta.className = "report-meta";
+
+        const statusBadge = document.createElement("span");
+        function refreshRowBadge() {
+          statusBadge.className = "";
+          if (!row.report || !row.report.trim()) {
+            statusBadge.textContent = row.dirty ? "생성 대기 중" : "";
+            return;
+          }
+          if (row.dirty) {
+            statusBadge.className = "tag-pill tag-dirty";
+            statusBadge.textContent = "활동 수정됨 (재생성 가능)";
+          } else if (row.manualEdited) {
+            statusBadge.className = "tag-pill tag-manual";
+            statusBadge.textContent = "직접 수정됨 (자동 저장)";
+          } else {
+            statusBadge.className = "tag-pill tag-ai";
+            statusBadge.textContent = "AI 생성 완료";
+          }
+        }
+        refreshRowBadge();
+
+        const charCount = document.createElement("span");
+        charCount.textContent = `글자 수: ${(row.report || "").length}자`;
+
+        txtRep.addEventListener("input", () => {
+          autoResize(txtRep);
+          row.report = txtRep.value;
+          row.manualEdited = txtRep.value.trim().length > 0;
+          row.dirty = false;
+          saveClubRows();
+          charCount.textContent = `글자 수: ${txtRep.value.length}자`;
+          refreshRowBadge();
+          updateSummaryChips();
+        });
+
+        meta.appendChild(statusBadge);
+        meta.appendChild(charCount);
+        tdRep.appendChild(txtRep);
+        tdRep.appendChild(meta);
+        tr.appendChild(tdRep);
+
+        // 개별 생성/재생성 버튼
+        const tdAction = document.createElement("td");
+        tdAction.className = "center";
+        const genBtn = document.createElement("button");
+        genBtn.type = "button";
+        genBtn.className = "mini-btn";
+        genBtn.textContent = row.report && row.report.trim() ? "재생성" : "평어 생성";
+        genBtn.disabled = isGenerating;
+        genBtn.onclick = () => handleGenerateSingleClubRow(row.id);
+        tdAction.appendChild(genBtn);
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+
+        requestAnimationFrame(() => {
+          autoResize(txtAct);
+          autoResize(txtRep);
+        });
+      });
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      container.appendChild(wrap);
+    }
+
+    // ==========================================================================
+    // AI 평어 생성 엔진 ([만년]동아리 평어 작성 도구 시트 문체 반영)
+    // ==========================================================================
+    async function callGeminiClubGenerator(targetItems, existingReportsSample) {
+      const apiKey = localStorage.getItem(SHARED_API_KEY_STORAGE);
+      if (!apiKey) {
+        throw new Error("[키·권한 오류] 저장된 API 키가 없습니다. 0단계에서 API 키를 먼저 저장해 주세요.");
+      }
+
+      // 개인정보 보호: 이름(name)은 제외하고 id, dept, activity만 전송
+      const anonymizedPayload = targetItems.map(item => ({
+        id: item.id,
+        dept: item.dept.trim(),
+        activity: item.activity.trim()
+      }));
+
+      const prompt = `
+당신은 초등학교 생활기록부 '동아리 활동' 특기사항(평어)을 작성하는 교사 업무 전문가입니다.
+입력된 각 학생의 [부서(dept)]와 [활동 내용(activity)]을 바탕으로, 아래 실제 학교 시트([만년]동아리 평어 작성 도구)의 문체·길이·어미 규칙을 적용해 동아리 평어를 작성하세요.
+
+[실제 시트 기준 모범 예시]
+- 부서: 웹툰부 / 활동: 탈출 소재 이야기를 만화로 그림
+  -> 웹툰부 동아리원으로서 긴장감 넘치는 탈출 소재의 이야기를 창의적인 아이디어와 스릴 있는 연출로 재치 있게 만화로 그려내며 뛰어난 스토리텔링 능력과 표현력을 발휘함.
+- 부서: 줄넘기부 / 활동: 줄넘기 왕중왕전 연습을 함
+  -> 줄넘기부 동아리원으로서 줄넘기 왕중왕전 출전을 위해 끈기 있게 연습을 거듭하며 기술의 완성도를 높이고, 포기하지 않는 강한 집념과 성실한 태도로 최선을 다하는 모습이 매우 인상적임.
+- 부서: 뜨개질부 / 활동: 뜨개질로 키링을 만듦
+  -> 뜨개질부 동아리원으로서 정성을 담아 뜨개질 기술을 익히고 섬세한 솜씨를 발휘하여 귀여운 키링을 완성하였으며, 끝까지 집중력을 잃지 않고 작품을 만들어내는 끈기와 뛰어난 표현력이 돋보임.
+- 부서: 체스부 / 활동: 체스 기술을 알아보고 친구와 체스 대결을 함
+  -> 체스부 동아리원으로서 체스의 다양한 기술과 전략을 깊이 있게 탐구하고, 이를 토대로 친구와 진지하게 체스 대결을 진행하며 뛰어난 집중력과 문제 해결 능력을 발휘함.
+- 부서: 그리기부 / 활동: 디지털 회화 프로그램을 이용하여 새 그림을 그림
+  -> 그리기부 동아리원으로서 디지털 회화 프로그램을 활용하여 새의 깃털과 형태를 섬세하게 표현하며 새 그림을 그리는 활동에 적극적으로 참여하고 탁월한 예술적 감각과 완성도 높은 작품 표현력을 발휘함.
+- 부서: 보드게임부 / 활동: 꼬치의 달인, 할리갈리 보드게임을 함
+  -> 보드게임부 동아리원으로서 꼬치의 달인, 할리갈리 등 다양한 보드게임 활동에 적극적으로 참여하여 순발력과 집중력을 기르고 부원들과 즐겁게 소통하며 친목을 도모함.
+- 부서: 댄스부 / 활동: 노래를 선정하고 안무를 따서 연습을 함
+  -> 댄스부 동아리원으로서 직접 표현할 노래를 선정하고 곡의 특징에 맞는 안무를 카피하여 완성도 높은 무대를 위해 지속해서 연습하는 등 열정적인 태도와 뛰어난 리듬감을 발휘함.
+
+[절대 준수 작성 규칙]
+1. 시작 형식: 반드시 "[부서명] 동아리원으로서 "로 시작한다.
+2. 문장 수 및 길이: 공백 포함 **약 85~135자 내외의 완성된 1문장**으로 작성한다.
+3. 문장 종결 어미: 반드시 **~함. / ~보여줌. / ~돋보임. / ~발휘함. / ~기여함. / ~도모함. / ~인상적임.** 중 하나로 끝맺는다.
+4. 다양성 확보: 같은 부서·같은 활동이 여러 항목에 있어도 표현과 강조 역량을 다르게 구성해 중복을 피한다.
+5. 금지 사항: 학생 이름이나 따옴표(" 또는 ')를 넣지 않으며, '완벽', '영재성', '동학년 대비', '최고' 등 과장된 표현은 피한다.
+${existingReportsSample.length > 0 ? `\n[이미 생성된 문장 목록 (표현 중복 회피용)]\n${existingReportsSample.slice(0, 15).join("\n")}` : ""}
+
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "results": [
+    { "id": "전달받은_id", "report": "생성된 동아리 평어 1문장" }
+  ]
+}
+
+[평어를 생성할 대상 목록]
+${JSON.stringify(anonymizedPayload, null, 2)}
+`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.78 }
+        })
+      });
+
+      const rawText = await res.text();
+      let resJson = null;
+      try {
+        resJson = JSON.parse(rawText);
+      } catch (e) {
+        throw new Error(`[응답 오류] 서버 응답 해석 실패 (HTTP ${res.status})`);
+      }
+
+      if (!res.ok) {
+        const apiMsg = sanitizeErrorMessage(resJson.error ? resJson.error.message : "");
+        if (res.status === 429) throw new Error("[호출 한도 초과] 잠시 후 다시 시도해 주세요.");
+        if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error("[키·권한 오류] API 키가 유효하지 않거나 권한이 없습니다.");
+        throw new Error(`[API 호출 오류] HTTP ${res.status} ${apiMsg}`);
+      }
+
+      try {
+        const parsed = JSON.parse(resJson.candidates[0].content.parts[0].text);
+        if (!parsed.results || !Array.isArray(parsed.results)) throw new Error("결과 배열 누락");
+        return parsed.results;
+      } catch (e) {
+        throw new Error("[응답 형식 오류] AI 응답을 처리하지 못했습니다.");
+      }
+    }
+
+    function sanitizeClubSentence(raw) {
+      let s = String(raw || "").replace(/["']/g, "").replace(/\s+/g, " ").trim();
+      for (const fw of FORBIDDEN_WORDS) {
+        if (s.includes(fw)) s = s.replaceAll(fw, "");
+      }
+      if (s && !s.endsWith(".")) s += ".";
+      return s;
+    }
+
+    async function handleGenerateSingleClubRow(rowId) {
+      if (isGenerating) return;
+      const target = clubRows.find(r => r.id === rowId);
+      if (!target) return;
+      if (!target.dept.trim() || !target.activity.trim()) {
+        return alert(`${target.no}번 ${target.name} 학생의 [부서]와 [활동 내용]을 먼저 입력해 주세요.`);
+      }
+
+      isGenerating = true;
+      renderClubTable();
+      showStatus(`${target.no}번 ${target.name} 학생의 동아리 평어를 생성하고 있습니다...`);
+
+      try {
+        const existingSamples = clubRows
+          .filter(r => r.id !== rowId && r.dept.trim() === target.dept.trim() && r.report.trim())
+          .map(r => r.report.trim());
+
+        const results = await callGeminiClubGenerator([target], existingSamples);
+        const matched = results.find(res => res.id === target.id) || results[0];
+        if (!matched || !matched.report) throw new Error("평어 문장이 생성되지 않았습니다.");
+
+        target.report = sanitizeClubSentence(matched.report);
+        target.dirty = false;
+        target.manualEdited = false;
+        saveClubRows();
+        showStatus(`${target.no}번 ${target.name} 학생의 동아리 평어가 생성되었습니다.`, 3000);
+      } catch (err) {
+        hideStatus();
+        alert(err.message);
+      } finally {
+        isGenerating = false;
+        renderClubTable();
+      }
+    }
+
+    async function handleGenerateAllClubReports() {
+      if (isGenerating) return;
+      if (clubRows.length === 0) return alert("먼저 1단계에서 명렬표를 불러와 주세요.");
+
+      const forceOverwrite = document.getElementById("overwriteClubCheck").checked;
+      const filter = document.getElementById("deptFilterSelect").value;
+
+      const targets = clubRows.filter(row => {
+        const inFilter =
+          filter === "ALL" ||
+          (filter === "__EMPTY__" && !row.dept.trim()) ||
+          row.dept.trim() === filter;
+        if (!inFilter) return false;
+        if (!row.dept.trim() || !row.activity.trim()) return false;
+
+        const hasReport = Boolean(row.report && row.report.trim());
+        if (!hasReport || row.dirty) return true;
+        return forceOverwrite;
+      });
+
+      if (targets.length === 0) {
+        return alert("생성할 대상이 없습니다. [부서]와 [활동 내용]이 입력된 학생이 있는지 확인해 주세요.");
+      }
+
+      isGenerating = true;
+      document.getElementById("generateAllBtn").disabled = true;
+      renderClubTable();
+
+      const progBox = document.getElementById("progressBox");
+      const progText = document.getElementById("progressText");
+      const progFill = document.getElementById("progressBarFill");
+      progBox.style.display = "block";
+      progFill.style.width = "8%";
+
+      const BATCH_SIZE = 8;
+      let completed = 0;
+
+      try {
+        for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+          const batch = targets.slice(i, i + BATCH_SIZE);
+          progText.textContent = `동아리 평어 생성 중... (${completed}/${targets.length}명 완료)`;
+          progFill.style.width = Math.max(10, Math.round((completed / targets.length) * 100)) + "%";
+
+          const existingSamples = clubRows.filter(r => r.report && r.report.trim()).map(r => r.report.trim());
+          const results = await callGeminiClubGenerator(batch, existingSamples);
+          const resultMap = {};
+          results.forEach(res => { if (res && res.id) resultMap[res.id] = res.report; });
+
+          batch.forEach(item => {
+            if (resultMap[item.id]) {
+              item.report = sanitizeClubSentence(resultMap[item.id]);
+              item.dirty = false;
+              item.manualEdited = false;
+              completed++;
+            }
+          });
+
+          saveClubRows();
+          renderClubTable();
+        }
+
+        progFill.style.width = "100%";
+        progText.textContent = `✨ 총 ${completed}명의 동아리 평어 생성이 완료되었습니다!`;
+        showStatus(`총 ${completed}명의 동아리 평어가 생성되었습니다.`, 4000);
+      } catch (err) {
+        progText.textContent = `일부 진행 후 중단됨 (${completed}/${targets.length}명 완료): ${err.message}`;
+        alert(err.message);
+      } finally {
+        isGenerating = false;
+        document.getElementById("generateAllBtn").disabled = false;
+        renderClubTable();
+      }
+    }
+
+    // ==========================================================================
+    // 엑셀(.xlsx) 다운로드 ([전체_동아리_평어] + 부서별 시트)
+    // ==========================================================================
+    function handleDownloadClubExcel() {
+      if (clubRows.length === 0) return alert("내보낼 동아리 평어 데이터가 없습니다.");
+
+      const thinBorder = {
+        top: { style: "thin", color: { rgb: "CBD5E1" } },
+        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+        left: { style: "thin", color: { rgb: "CBD5E1" } },
+        right: { style: "thin", color: { rgb: "CBD5E1" } }
+      };
+      const headerBorder = {
+        top: { style: "thin", color: { rgb: "242138" } },
+        bottom: { style: "medium", color: { rgb: "242138" } },
+        left: { style: "thin", color: { rgb: "242138" } },
+        right: { style: "thin", color: { rgb: "242138" } }
+      };
+
+      function buildStyledSheet(rowsData, headerBgHex) {
+        const header = ["번호", "이름", "부서", "활동", "평어"];
+        const aoa = [header, ...rowsData.map(r => [r.no, r.name, r.dept, r.activity, r.report || ""])];
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+        for (let c = 0; c < 5; c++) {
+          const ref = XLSX.utils.encode_cell({ r: 0, c });
+          if (ws[ref]) {
+            ws[ref].s = {
+              fill: { fgColor: { rgb: headerBgHex } },
+              font: { name: "맑은 고딕", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+              alignment: { horizontal: "center", vertical: "center" },
+              border: headerBorder
+            };
+          }
+        }
+
+        for (let r = 1; r <= rowsData.length; r++) {
+          const isEven = (r % 2 === 0);
+          for (let c = 0; c < 5; c++) {
+            const ref = XLSX.utils.encode_cell({ r, c });
+            if (!ws[ref]) ws[ref] = { t: "s", v: "" };
+            const isLeftCol = (c === 3 || c === 4);
+            ws[ref].s = {
+              fill: { fgColor: { rgb: c === 4 ? (isEven ? "FFFDF5" : "FFFFFF") : (isEven ? "F8FAFC" : "FFFFFF") } },
+              font: { name: "맑은 고딕", sz: 10.5, bold: (c === 1), color: { rgb: "1E293B" } },
+              alignment: {
+                horizontal: isLeftCol ? "left" : "center",
+                vertical: "center",
+                wrapText: isLeftCol
+              },
+              border: thinBorder
+            };
+          }
+        }
+
+        ws["!cols"] = [{ wch: 7 }, { wch: 11 }, { wch: 15 }, { wch: 34 }, { wch: 76 }];
+        const rowHeights = [{ hpt: 30 }];
+        for (let r = 1; r <= rowsData.length; r++) {
+          const repLen = String(rowsData[r - 1].report || "").length;
+          const lines = Math.max(2, Math.ceil(repLen / 44));
+          rowHeights.push({ hpt: Math.max(36, lines * 18) });
+        }
+        ws["!rows"] = rowHeights;
+        return ws;
+      }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, buildStyledSheet(clubRows, "6F5BC7"), "전체_동아리_평어");
+
+      const depts = Array.from(new Set(clubRows.map(r => r.dept.trim()).filter(Boolean)));
+      const sheetColors = ["2A9D8F", "7B61FF", "E07A5F", "3D85C6", "9B5DE5", "43AA8B", "F28482"];
+      const usedNames = new Set(["전체_동아리_평어"]);
+
+      if (depts.length >= 2) {
+        depts.forEach((dept, idx) => {
+          const deptRows = clubRows.filter(r => r.dept.trim() === dept);
+          const ws = buildStyledSheet(deptRows, sheetColors[idx % sheetColors.length]);
+          let safeName = dept.replace(/[\\/?*\[\]:]/g, "_").slice(0, 31) || `부서_${idx + 1}`;
+          while (usedNames.has(safeName)) {
+            safeName = safeName.slice(0, 28) + "_" + (idx + 1);
+          }
+          usedNames.add(safeName);
+          XLSX.utils.book_append_sheet(wb, ws, safeName);
+        });
+      }
+
+      const termLabel = (localStorage.getItem(CLUB_KEYS.TERM_LABEL) || "").trim();
+      const fileName = (termLabel ? termLabel.replace(/\s+/g, "_") + "_" : "") + "민주쌤_동아리_평어.xlsx";
+      XLSX.writeFile(wb, fileName);
+      showStatus(`엑셀 파일(${fileName}) 다운로드가 완료되었습니다!`, 4000);
+    }
+  </script>
+</body>
+</html>
