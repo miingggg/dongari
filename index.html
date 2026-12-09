@@ -817,6 +817,12 @@
 
   <script>
     const GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const FALLBACK_MODELS = [
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-flash-latest"
+    ];
     const SHARED_API_KEY_STORAGE = "pyeongeo_standalone_api_key";
     const SHARED_STUDENTS_STORAGE = "pyeongeo_standalone_students";
 
@@ -1005,18 +1011,34 @@
 반드시 아래 JSON 형식으로만 응답하세요:
 { "suggestions": ["활동1", "활동2", "활동3", "활동4", "활동5"] }
 `;
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0.8 }
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        const parsed = JSON.parse(json.candidates[0].content.parts[0].text);
+        let parsed = null;
+        let lastErr = null;
+        for (const modelName of FALLBACK_MODELS) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: "application/json", temperature: 0.8 }
+              })
+            });
+            if (!res.ok) {
+              lastErr = new Error(`HTTP ${res.status}`);
+              if (res.status === 429 || res.status === 404 || res.status === 500 || res.status === 503) {
+                continue;
+              }
+              throw lastErr;
+            }
+            const json = await res.json();
+            parsed = JSON.parse(json.candidates[0].content.parts[0].text);
+            break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (!parsed) throw (lastErr || new Error("AI 추천 응답 실패"));
         if (Array.isArray(parsed.suggestions) && parsed.suggestions.length > 0) {
           renderSuggestCandidates(parsed.suggestions.map(s => String(s).replace(/["']/g, "").trim()));
         }
@@ -1706,6 +1728,14 @@
       return Array.from(new Set([...clubDepts, ...fromRows]));
     }
 
+    function matchesQuickOrDeptFilter(row, filterVal) {
+      if (!filterVal || filterVal === "ALL") return true;
+      if (filterVal === "__NO_REPORT__") return !row.report || !row.report.trim();
+      if (filterVal === "__NO_ACTIVITY__") return !row.activity || !row.activity.trim();
+      if (filterVal === "__EMPTY__") return !row.dept || !row.dept.trim();
+      return (row.dept || "").trim() === filterVal;
+    }
+
     function updateDeptFilterOptions() {
       const sel = document.getElementById("deptFilterSelect");
       const prev = sel.value;
@@ -1717,6 +1747,26 @@
       optAll.textContent = `전체 학생 보기 (${clubRows.length}명)`;
       sel.appendChild(optAll);
 
+      const noRepCount = clubRows.filter(r => !r.report || !r.report.trim()).length;
+      const optNoRep = document.createElement("option");
+      optNoRep.value = "__NO_REPORT__";
+      optNoRep.textContent = `📝 평어 미작성만 (${noRepCount}명)`;
+      sel.appendChild(optNoRep);
+
+      const noActCount = clubRows.filter(r => !r.activity || !r.activity.trim()).length;
+      const optNoAct = document.createElement("option");
+      optNoAct.value = "__NO_ACTIVITY__";
+      optNoAct.textContent = `✏️ 활동 미입력만 (${noActCount}명)`;
+      sel.appendChild(optNoAct);
+
+      if (clubRows.some(r => !r.dept.trim())) {
+        const unCount = clubRows.filter(r => !r.dept.trim()).length;
+        const optUn = document.createElement("option");
+        optUn.value = "__EMPTY__";
+        optUn.textContent = `🏷️ 부서 미선택 (${unCount}명)`;
+        sel.appendChild(optUn);
+      }
+
       depts.forEach(d => {
         const count = clubRows.filter(r => r.dept.trim() === d).length;
         const opt = document.createElement("option");
@@ -1724,14 +1774,6 @@
         opt.textContent = `${d} (${count}명)`;
         sel.appendChild(opt);
       });
-
-      if (clubRows.some(r => !r.dept.trim())) {
-        const unCount = clubRows.filter(r => !r.dept.trim()).length;
-        const optUn = document.createElement("option");
-        optUn.value = "__EMPTY__";
-        optUn.textContent = `부서 미선택 (${unCount}명)`;
-        sel.appendChild(optUn);
-      }
 
       if (prev && Array.from(sel.options).some(o => o.value === prev)) {
         sel.value = prev;
@@ -1786,11 +1828,7 @@
       }
 
       const filter = document.getElementById("deptFilterSelect").value;
-      const visibleRows = clubRows.filter(row => {
-        if (filter === "ALL") return true;
-        if (filter === "__EMPTY__") return !row.dept.trim();
-        return row.dept.trim() === filter;
-      });
+      const visibleRows = clubRows.filter(row => matchesQuickOrDeptFilter(row, filter));
 
       const availableDepts = getCombinedDeptList();
 
@@ -2016,38 +2054,66 @@ ${existingReportsSample.length > 0 ? `\n[이미 생성된 문장 목록 (표현 
 ${JSON.stringify(anonymizedPayload, null, 2)}
 `;
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.78 }
-        })
-      });
+      let lastError = null;
+      for (let mIdx = 0; mIdx < FALLBACK_MODELS.length; mIdx++) {
+        const modelName = FALLBACK_MODELS[mIdx];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        let res;
+        try {
+          res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.78 }
+            })
+          });
+        } catch (e) {
+          lastError = new Error("[네트워크 오류] Gemini 서버에 연결하지 못했습니다.");
+          continue;
+        }
 
-      const rawText = await res.text();
-      let resJson = null;
-      try {
-        resJson = JSON.parse(rawText);
-      } catch (e) {
-        throw new Error(`[응답 오류] 서버 응답 해석 실패 (HTTP ${res.status})`);
+        const rawText = await res.text();
+        let resJson = null;
+        try {
+          resJson = JSON.parse(rawText);
+        } catch (e) {
+          lastError = new Error(`[응답 오류] 서버 응답 해석 실패 (HTTP ${res.status})`);
+          continue;
+        }
+
+        if (!res.ok) {
+          const apiMsg = sanitizeErrorMessage(resJson.error ? resJson.error.message : "");
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            throw new Error("[키·권한 오류] API 키가 유효하지 않거나 권한이 없습니다.");
+          }
+          if (res.status === 429) {
+            lastError = new Error(`[호출 한도 초과] ${modelName} 한도 도달 → 대체 모델로 전환 시도 중입니다.`);
+            continue;
+          }
+          if (res.status === 404 || res.status === 500 || res.status === 503) {
+            lastError = new Error(`[일시적 모델 오류] ${modelName}(HTTP ${res.status}) → 대체 모델로 전환 시도 중입니다.`);
+            continue;
+          }
+          lastError = new Error(`[API 호출 오류] HTTP ${res.status} ${apiMsg}`);
+          continue;
+        }
+
+        try {
+          const parsed = JSON.parse(resJson.candidates[0].content.parts[0].text);
+          if (!parsed.results || !Array.isArray(parsed.results)) {
+            throw new Error("결과 배열 누락");
+          }
+          if (mIdx > 0) {
+            showStatus(`대체 모델(${modelName})로 자동 전환하여 생성했습니다.`, 2500);
+          }
+          return parsed.results;
+        } catch (e) {
+          lastError = new Error("[응답 형식 오류] AI 응답을 처리하지 못했습니다.");
+        }
       }
 
-      if (!res.ok) {
-        const apiMsg = sanitizeErrorMessage(resJson.error ? resJson.error.message : "");
-        if (res.status === 429) throw new Error("[호출 한도 초과] 잠시 후 다시 시도해 주세요.");
-        if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error("[키·권한 오류] API 키가 유효하지 않거나 권한이 없습니다.");
-        throw new Error(`[API 호출 오류] HTTP ${res.status} ${apiMsg}`);
-      }
-
-      try {
-        const parsed = JSON.parse(resJson.candidates[0].content.parts[0].text);
-        if (!parsed.results || !Array.isArray(parsed.results)) throw new Error("결과 배열 누락");
-        return parsed.results;
-      } catch (e) {
-        throw new Error("[응답 형식 오류] AI 응답을 처리하지 못했습니다.");
-      }
+      throw (lastError || new Error("모든 모델에서 평어 생성에 실패했습니다. 잠시 후 다시 시도해 주세요."));
     }
 
     function sanitizeClubSentence(raw) {
@@ -2102,10 +2168,7 @@ ${JSON.stringify(anonymizedPayload, null, 2)}
       const filter = document.getElementById("deptFilterSelect").value;
 
       const targets = clubRows.filter(row => {
-        const inFilter =
-          filter === "ALL" ||
-          (filter === "__EMPTY__" && !row.dept.trim()) ||
-          row.dept.trim() === filter;
+        const inFilter = matchesQuickOrDeptFilter(row, filter);
         if (!inFilter) return false;
         if (!row.dept.trim() || !row.activity.trim()) return false;
 
