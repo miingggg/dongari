@@ -310,20 +310,6 @@
       flex: none;
     }
 
-    .overwrite-option {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 12px;
-      padding: 7px 12px;
-      border: 2px solid var(--border);
-      border-radius: 10px;
-      background: #fffdf5;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
     .progress-box {
       display: none;
       margin-bottom: 14px;
@@ -346,15 +332,18 @@
 
     .summary-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
     .chip {
-      padding: 5px 11px;
+      padding: 5px 12px;
       border: 2px solid var(--border);
       border-radius: 999px;
       background: var(--mint);
       font-size: 12.5px;
       font-weight: 750;
+      transition: transform 0.1s;
     }
+    .chip:hover { transform: translateY(-1px); }
     .chip.pending { background: #ffe3c2; }
     .chip.done { background: var(--blue); }
+    .chip.active-filter { outline: 2.5px solid #2654b4; outline-offset: 1px; }
 
     /* 메인 작업 테이블 (번호 / 이름 / 부서 선택 / 활동 내용 + 추천 / 동아리 평어 / 재생성) */
     .grid-wrapper {
@@ -640,22 +629,22 @@
         <div class="sub-panel">
           <h3><span>📋 학생 명렬표 불러오기</span></h3>
           <div class="tabs" style="margin-bottom:8px;">
-            <button class="tab-btn active" id="rosterTabTextBtn" onclick="switchRosterTab('text')">번호·이름 붙여넣기</button>
-            <button class="tab-btn" id="rosterTabFileBtn" onclick="switchRosterTab('file')">파일 첨부 (.xlsx/.hwp/.hwpx)</button>
+            <button class="tab-btn active" id="rosterTabFileBtn" onclick="switchRosterTab('file')">파일 첨부 (.xlsx/.hwp/.hwpx)</button>
+            <button class="tab-btn" id="rosterTabTextBtn" onclick="switchRosterTab('text')">번호·이름 붙여넣기</button>
           </div>
 
-          <div id="rosterTextPane">
+          <div id="rosterFilePane">
+            <div class="drop-zone" id="rosterDropZone" onclick="document.getElementById('rosterFileInput').click()">
+              <strong>엑셀(.xlsx, .xls, .csv) 또는 한글(.hwp, .hwpx) 명렬표 드래그·선택</strong>
+              <input type="file" id="rosterFileInput" accept=".xlsx,.xls,.csv,.hwp,.hwpx" style="display:none" onchange="handleRosterFileChange(event)">
+            </div>
+          </div>
+
+          <div id="rosterTextPane" style="display:none;">
             <textarea id="rosterTextInput" rows="3" placeholder="번호와 이름을 복사해 붙여넣으세요. (예: 1 민주쌤)&#10;번호와 이름이 한 줄씩 번갈아 있어도 자동 인식됩니다."></textarea>
             <div class="row" style="margin-top:8px;">
               <button onclick="handleRosterTextImport()">명렬표 반영</button>
               <button class="secondary" onclick="handleLoadSampleRoster()">샘플 명단 불러오기</button>
-            </div>
-          </div>
-
-          <div id="rosterFilePane" style="display:none;">
-            <div class="drop-zone" id="rosterDropZone" onclick="document.getElementById('rosterFileInput').click()">
-              <strong>엑셀(.xlsx, .xls, .csv) 또는 한글(.hwp, .hwpx) 명렬표 드래그·선택</strong>
-              <input type="file" id="rosterFileInput" accept=".xlsx,.xls,.csv,.hwp,.hwpx" style="display:none" onchange="handleRosterFileChange(event)">
             </div>
           </div>
 
@@ -688,7 +677,7 @@
           <button type="button" class="blue-btn" onclick="openAssignDeptModal()">🏷️ 부서별 학생 일괄 배정</button>
           <div class="filter-pill">
             <span>🔍 부서 필터:</span>
-            <select id="deptFilterSelect" onchange="renderClubTable()">
+            <select id="deptFilterSelect" onchange="handleDeptSelectChange()">
               <option value="ALL">전체 학생 보기</option>
             </select>
           </div>
@@ -698,13 +687,6 @@
           <button type="button" id="generateAllBtn" onclick="handleGenerateAllClubReports()">✨ 전체 평어 자동 생성</button>
           <button type="button" class="blue-btn" onclick="handleDownloadClubExcel()">📊 엑셀(.xlsx) 다운로드</button>
         </div>
-      </div>
-
-      <div>
-        <label class="overwrite-option">
-          <input type="checkbox" id="overwriteClubCheck" style="width:16px; height:16px;">
-          <span>활동 내용을 수정하지 않은 학생의 기존 '동아리 평어'도 전부 새로 덮어쓰기 (미체크 시 미작성·활동수정 학생만 생성)</span>
-        </label>
       </div>
 
       <div class="progress-box" id="progressBox">
@@ -793,16 +775,16 @@
         <div class="guide-section">
           <h4><span class="guide-pill" style="background:#bcebd8;">1단계</span> 명렬표 불러오기 &amp; 동아리 부서 등록</h4>
           <ul>
-            <li><strong>명렬표 불러오기:</strong> 번호·이름을 복사해 붙여넣거나 엑셀(<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>)·한글(<code>.hwp</code>, <code>.hwpx</code>) 파일을 드래그해 등록합니다.</li>
-            <li><strong>동아리 부서 사전 등록:</strong> 우리 반/학년 동아리 부서(보통 7개)를 미리 추가해 두면 2단계에서 드롭다운으로 간편하게 고를 수 있습니다. (<strong>[기본 7개 채우기]</strong> 버튼으로 웹툰부·줄넘기부·뜨개질부·체스부·그리기부·보드게임부·댄스부를 한 번에 넣을 수도 있습니다.)</li>
+            <li><strong>명렬표 불러오기:</strong> 엑셀(<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>)·한글(<code>.hwp</code>, <code>.hwpx</code>) 파일을 드래그하거나 번호·이름을 복사해 붙여넣어 등록합니다.</li>
+            <li><strong>동아리 부서 사전 등록:</strong> 우리 반/학년 동아리 부서(보통 7개)를 미리 추가해 두면 2단계에서 드롭다운으로 간편하게 고를 수 있습니다.</li>
           </ul>
         </div>
 
         <div class="guide-section">
           <h4><span class="guide-pill" style="background:#ffc0ac;">2단계</span> 부서 선택 · 활동 추천 받기 · 평어 생성 및 직접 수정</h4>
           <ul>
-            <li><strong>부서별 일괄 배정:</strong> <strong>[🏷️ 부서별 학생 일괄 배정]</strong>을 누르면 특정 부서에 해당하는 출석번호(예: <code>1, 3, 5~8</code>)를 한 번에 배정할 수 있습니다.</li>
-            <li><strong>💡 활동 추천 기능:</strong> 활동 내용이 떠오르지 않을 때 행의 <strong>[💡 활동 추천]</strong> 버튼을 누르면 부서 맞춤형 활동 후보가 뜨며, 클릭 시 즉시 입력됩니다. (AI로 새로운 활동 아이디어 추가 생성도 가능)</li>
+            <li><strong>부서별 일괄 배정 &amp; 현황판 필터:</strong> 상단 <strong>[🏷️ 부서별 학생 일괄 배정]</strong>으로 부서를 한 번에 배정하고, 현황판 배지(<code>총 인원</code> / <code>부서미배정</code> / <code>활동미작성</code> / <code>평어미생성</code>)를 클릭해 해당 학생만 모아볼 수 있습니다.</li>
+            <li><strong>💡 활동 추천 및 미작성 생성:</strong> 활동 내용이 비어 있어도 부서만 선택되어 있으면 평어를 생성할 수 있으며, 부서 내 학생마다 서로 다른 역량과 표현으로 다양하게 작성됩니다.</li>
             <li><strong>평어 생성 &amp; 직접 수정:</strong> <code>[만년]동아리 평어 작성 도구</code> 시트 문체(85~135자 내외 1문장, <code>~함.</code>·<code>~보여줌.</code>·<code>~돋보임.</code> 종결)에 맞춰 평어를 생성하며, 평어 칸을 클릭해 직접 고치면 즉시 자동 저장됩니다.</li>
           </ul>
         </div>
@@ -893,10 +875,22 @@
       "최고", "전문가 수준", "무척", "실수없이", "실수 없이"
     ];
 
+    const VARIATION_ANGLES = [
+      "기초 기능 탐구와 호기심 중심의 참여 태도",
+      "창의적인 아이디어 발상과 개성 있는 표현력",
+      "친구들과의 원활한 소통과 협동심, 배려하는 태도",
+      "끈기 있는 연습과 집중력으로 완성도를 높이는 자기주도성",
+      "규칙과 절차를 이해하고 문제를 해결하는 사고력",
+      "활동 과정을 즐기며 자신의 생각과 작품을 자신감 있게 표현하는 역량",
+      "성실한 준비 태도와 책임감으로 공동 활동에 기여하는 모습",
+      "새로운 시도를 두려워하지 않고 꾸준히 도전하는 열정"
+    ];
+
     let clubDepts = [];
     let clubRows = [];
     let isGenerating = false;
     let currentSuggestRowId = null;
+    let activeQuickFilter = "ALL"; // ALL | __EMPTY__ | __NO_ACTIVITY__ | __NO_REPORT__
 
     function loadJson(key, fallback) {
       try {
@@ -1244,6 +1238,7 @@
       localStorage.removeItem(CLUB_KEYS.ROWS);
       clubRows = [];
       clubDepts = [...DEFAULT_7_CLUBS];
+      activeQuickFilter = "ALL";
       saveClubDepts();
       document.getElementById("rosterTextInput").value = "";
       document.getElementById("progressBox").style.display = "none";
@@ -1283,6 +1278,7 @@
             saveClubDepts();
           }
           clubRows = parsed.clubRows;
+          activeQuickFilter = "ALL";
           saveClubRows();
           refreshAllViews();
           showStatus("백업 데이터를 복원했습니다.", 3000);
@@ -1422,7 +1418,6 @@
         return alert("유효한 학생 번호·이름을 찾지 못했습니다.");
       }
 
-      // 기존에 같은 번호/이름으로 입력해 둔 부서·활동·평어가 있으면 최대한 보존
       const existingByNo = {};
       clubRows.forEach(r => { existingByNo[Number(r.no)] = r; });
 
@@ -1448,6 +1443,7 @@
       }
 
       clubRows = nextRows;
+      activeQuickFilter = "ALL";
       saveClubRows();
       refreshAllViews();
       showStatus(`학생 ${clubRows.length}명의 명렬표가 등록되었습니다.`, 3000);
@@ -1721,19 +1717,22 @@
     }
 
     // ==========================================================================
-    // 2단계: 부서 선택 드롭다운 · 구체적 활동 내용 작성(추천 받기) · 평어 생성
+    // 2단계: 부서 필터(부서 전용) + 현황판 칩 필터 + 표 렌더링
     // ==========================================================================
     function getCombinedDeptList() {
       const fromRows = clubRows.map(r => r.dept.trim()).filter(Boolean);
       return Array.from(new Set([...clubDepts, ...fromRows]));
     }
 
-    function matchesQuickOrDeptFilter(row, filterVal) {
-      if (!filterVal || filterVal === "ALL") return true;
-      if (filterVal === "__NO_REPORT__") return !row.report || !row.report.trim();
-      if (filterVal === "__NO_ACTIVITY__") return !row.activity || !row.activity.trim();
-      if (filterVal === "__EMPTY__") return !row.dept || !row.dept.trim();
-      return (row.dept || "").trim() === filterVal;
+    function matchesCurrentViewFilter(row) {
+      const deptFilter = document.getElementById("deptFilterSelect").value;
+      if (deptFilter && deptFilter !== "ALL") {
+        if ((row.dept || "").trim() !== deptFilter) return false;
+      }
+      if (activeQuickFilter === "__EMPTY__") return !row.dept || !row.dept.trim();
+      if (activeQuickFilter === "__NO_ACTIVITY__") return !row.activity || !row.activity.trim();
+      if (activeQuickFilter === "__NO_REPORT__") return !row.report || !row.report.trim();
+      return true;
     }
 
     function updateDeptFilterOptions() {
@@ -1746,26 +1745,6 @@
       optAll.value = "ALL";
       optAll.textContent = `전체 학생 보기 (${clubRows.length}명)`;
       sel.appendChild(optAll);
-
-      const noRepCount = clubRows.filter(r => !r.report || !r.report.trim()).length;
-      const optNoRep = document.createElement("option");
-      optNoRep.value = "__NO_REPORT__";
-      optNoRep.textContent = `📝 평어 미작성만 (${noRepCount}명)`;
-      sel.appendChild(optNoRep);
-
-      const noActCount = clubRows.filter(r => !r.activity || !r.activity.trim()).length;
-      const optNoAct = document.createElement("option");
-      optNoAct.value = "__NO_ACTIVITY__";
-      optNoAct.textContent = `✏️ 활동 미입력만 (${noActCount}명)`;
-      sel.appendChild(optNoAct);
-
-      if (clubRows.some(r => !r.dept.trim())) {
-        const unCount = clubRows.filter(r => !r.dept.trim()).length;
-        const optUn = document.createElement("option");
-        optUn.value = "__EMPTY__";
-        optUn.textContent = `🏷️ 부서 미선택 (${unCount}명)`;
-        sel.appendChild(optUn);
-      }
 
       depts.forEach(d => {
         const count = clubRows.filter(r => r.dept.trim() === d).length;
@@ -1782,31 +1761,60 @@
       }
     }
 
+    function handleDeptSelectChange() {
+      activeQuickFilter = "ALL";
+      renderClubTable();
+    }
+
+    function setQuickFilter(filterVal) {
+      const sel = document.getElementById("deptFilterSelect");
+      if (sel) sel.value = "ALL";
+      activeQuickFilter = (activeQuickFilter === filterVal && filterVal !== "ALL") ? "ALL" : filterVal;
+      renderClubTable();
+    }
+
     function updateSummaryChips() {
       const box = document.getElementById("summaryChips");
       box.textContent = "";
       if (clubRows.length === 0) return;
 
       const total = clubRows.length;
-      const deptAssigned = clubRows.filter(r => r.dept.trim()).length;
-      const doneCount = clubRows.filter(r => r.report && r.report.trim()).length;
-      const readyCount = clubRows.filter(r => r.dept.trim() && r.activity.trim() && (!r.report.trim() || r.dirty)).length;
+      const noDeptCount = clubRows.filter(r => !r.dept || !r.dept.trim()).length;
+      const noActCount = clubRows.filter(r => !r.activity || !r.activity.trim()).length;
+      const noRepCount = clubRows.filter(r => !r.report || !r.report.trim()).length;
 
       const c1 = document.createElement("span");
-      c1.className = "chip";
-      c1.textContent = `총 인원: ${total}명 (부서 배정 ${deptAssigned}명)`;
+      c1.className = "chip" + (activeQuickFilter === "ALL" && document.getElementById("deptFilterSelect").value === "ALL" ? " active-filter" : "");
+      c1.style.cursor = "pointer";
+      c1.title = "전체 학생 보기";
+      c1.textContent = `총 인원: ${total}명`;
+      c1.onclick = () => setQuickFilter("ALL");
 
       const c2 = document.createElement("span");
-      c2.className = "chip done";
-      c2.textContent = `평어 완료: ${doneCount}명`;
+      c2.className = "chip" + (noDeptCount > 0 ? " pending" : " done") + (activeQuickFilter === "__EMPTY__" ? " active-filter" : "");
+      c2.style.cursor = "pointer";
+      c2.title = "클릭하면 부서 미배정 학생만 모아봅니다";
+      c2.textContent = `부서미배정: ${noDeptCount}명`;
+      c2.onclick = () => setQuickFilter("__EMPTY__");
 
       const c3 = document.createElement("span");
-      c3.className = "chip pending";
-      c3.textContent = `생성 대기: ${readyCount}명`;
+      c3.className = "chip" + (noActCount > 0 ? " pending" : " done") + (activeQuickFilter === "__NO_ACTIVITY__" ? " active-filter" : "");
+      c3.style.cursor = "pointer";
+      c3.title = "클릭하면 활동 미작성 학생만 모아봅니다";
+      c3.textContent = `활동미작성: ${noActCount}명`;
+      c3.onclick = () => setQuickFilter("__NO_ACTIVITY__");
+
+      const c4 = document.createElement("span");
+      c4.className = "chip" + (noRepCount > 0 ? " pending" : " done") + (activeQuickFilter === "__NO_REPORT__" ? " active-filter" : "");
+      c4.style.cursor = "pointer";
+      c4.title = "클릭하면 평어 미생성 학생만 모아봅니다";
+      c4.textContent = `평어미생성: ${noRepCount}명`;
+      c4.onclick = () => setQuickFilter("__NO_REPORT__");
 
       box.appendChild(c1);
       box.appendChild(c2);
       box.appendChild(c3);
+      box.appendChild(c4);
     }
 
     function autoResize(el) {
@@ -1827,10 +1835,16 @@
         return;
       }
 
-      const filter = document.getElementById("deptFilterSelect").value;
-      const visibleRows = clubRows.filter(row => matchesQuickOrDeptFilter(row, filter));
-
+      const visibleRows = clubRows.filter(row => matchesCurrentViewFilter(row));
       const availableDepts = getCombinedDeptList();
+
+      if (visibleRows.length === 0) {
+        const p = document.createElement("p");
+        p.className = "help";
+        p.textContent = "선택한 조건에 해당하는 학생이 없습니다. 상단 [총 인원] 배지나 부서 필터에서 [전체 학생 보기]를 눌러주세요.";
+        container.appendChild(p);
+        return;
+      }
 
       const wrap = document.createElement("div");
       wrap.className = "grid-wrapper";
@@ -1864,7 +1878,7 @@
         tdName.textContent = row.name;
         tr.appendChild(tdName);
 
-        // 부서 선택 드롭다운 (1단계에서 등록한 부서 목록 기반)
+        // 부서 선택 드롭다운
         const tdDept = document.createElement("td");
         tdDept.className = "center";
         const selDept = document.createElement("select");
@@ -1909,7 +1923,7 @@
 
         const txtAct = document.createElement("textarea");
         txtAct.className = "cell-activity";
-        txtAct.placeholder = "구체적 활동을 적거나 [💡 활동 추천]을 눌러보세요";
+        txtAct.placeholder = "구체적 활동을 적거나 [💡 활동 추천]을 눌러보세요 (비워두어도 생성 가능)";
         txtAct.value = row.activity;
         txtAct.addEventListener("input", () => {
           autoResize(txtAct);
@@ -1928,7 +1942,7 @@
         const tdRep = document.createElement("td");
         const txtRep = document.createElement("textarea");
         txtRep.className = "cell-report";
-        txtRep.placeholder = "부서와 활동 내용을 입력한 뒤 평어를 생성하거나 직접 작성·수정하세요.";
+        txtRep.placeholder = "부서를 선택한 뒤 평어를 생성하거나 직접 작성·수정하세요.";
         txtRep.value = row.report || "";
 
         const meta = document.createElement("div");
@@ -1943,7 +1957,7 @@
           }
           if (row.dirty) {
             statusBadge.className = "tag-pill tag-dirty";
-            statusBadge.textContent = "활동 수정됨 (재생성 가능)";
+            statusBadge.textContent = "내용 수정됨 (재생성 가능)";
           } else if (row.manualEdited) {
             statusBadge.className = "tag-pill tag-manual";
             statusBadge.textContent = "직접 수정됨 (자동 저장)";
@@ -2000,7 +2014,7 @@
     }
 
     // ==========================================================================
-    // AI 평어 생성 엔진 ([만년]동아리 평어 작성 도구 시트 문체 반영)
+    // AI 평어 생성 엔진 (부서 내 학생별 표현 다양화 강화 + 모델 폴백)
     // ==========================================================================
     async function callGeminiClubGenerator(targetItems, existingReportsSample) {
       const apiKey = localStorage.getItem(SHARED_API_KEY_STORAGE);
@@ -2008,16 +2022,26 @@
         throw new Error("[키·권한 오류] 저장된 API 키가 없습니다. 0단계에서 API 키를 먼저 저장해 주세요.");
       }
 
-      // 개인정보 보호: 이름(name)은 제외하고 id, dept, activity만 전송
-      const anonymizedPayload = targetItems.map(item => ({
-        id: item.id,
-        dept: item.dept.trim(),
-        activity: item.activity.trim()
-      }));
+      // 개인정보 보호: 이름(name)은 제외하고 id, dept, activity, 그리고 학생마다 서로 다른 강조 관점(focusAngle)만 전달
+      const anonymizedPayload = targetItems.map((item, idx) => {
+        const angleIdx = (idx + Math.floor(Math.random() * VARIATION_ANGLES.length)) % VARIATION_ANGLES.length;
+        const distinctAngle = VARIATION_ANGLES[(idx + angleIdx) % VARIATION_ANGLES.length];
+        return {
+          id: item.id,
+          dept: item.dept.trim(),
+          activity: item.activity.trim(),
+          focusAngle: distinctAngle
+        };
+      });
 
       const prompt = `
 당신은 초등학교 생활기록부 '동아리 활동' 특기사항(평어)을 작성하는 교사 업무 전문가입니다.
-입력된 각 학생의 [부서(dept)]와 [활동 내용(activity)]을 바탕으로, 아래 실제 학교 시트([만년]동아리 평어 작성 도구)의 문체·길이·어미 규칙을 적용해 동아리 평어를 작성하세요.
+입력된 각 학생의 [부서(dept)], [활동 내용(activity)], [강조 관점(focusAngle)]을 바탕으로, 아래 실제 학교 시트([만년]동아리 평어 작성 도구)의 문체·길이·어미 규칙을 적용해 동아리 평어를 작성하세요.
+
+[활동 내용 미입력 시 & 부서 내 학생별 표현 다양화 핵심 지침]
+1. [activity]가 비어 있는 경우에도 해당 [dept] 부서에서 초등학생이 수행하는 대표적인 활동 맥락을 자연스럽게 녹여 작성하되, 함께 전달된 [focusAngle]을 중심으로 학생마다 강조하는 역량(탐구심, 창의적 발상, 협동과 소통, 끈기와 집중력, 자기주도적 연습, 규칙 이해와 문제 해결력, 표현력과 발표 태도 등)과 어휘·문장 구조를 뚜렷하게 다르게 구성하세요.
+2. 같은 부서에 속한 여러 학생의 평어를 한 번에 생성할 때, 문장 구조나 핵심 서술어·수식어가 서로 반복되거나 복사한 것처럼 보이지 않도록 학생마다 완전히 새로운 문장 전개와 종결 어미를 사용하세요.
+3. 아래 [이미 생성된 문장 목록]과도 표현이나 어휘 조합이 겹치지 않게 작성하세요.
 
 [실제 시트 기준 모범 예시]
 - 부서: 웹툰부 / 활동: 탈출 소재 이야기를 만화로 그림
@@ -2038,10 +2062,9 @@
 [절대 준수 작성 규칙]
 1. 시작 형식: 반드시 "[부서명] 동아리원으로서 "로 시작한다.
 2. 문장 수 및 길이: 공백 포함 **약 85~135자 내외의 완성된 1문장**으로 작성한다.
-3. 문장 종결 어미: 반드시 **~함. / ~보여줌. / ~돋보임. / ~발휘함. / ~기여함. / ~도모함. / ~인상적임.** 중 하나로 끝맺는다.
-4. 다양성 확보: 같은 부서·같은 활동이 여러 항목에 있어도 표현과 강조 역량을 다르게 구성해 중복을 피한다.
-5. 금지 사항: 학생 이름이나 따옴표(" 또는 ')를 넣지 않으며, '완벽', '영재성', '동학년 대비', '최고' 등 과장된 표현은 피한다.
-${existingReportsSample.length > 0 ? `\n[이미 생성된 문장 목록 (표현 중복 회피용)]\n${existingReportsSample.slice(0, 15).join("\n")}` : ""}
+3. 문장 종결 어미: 반드시 **~함. / ~보여줌. / ~돋보임. / ~발휘함. / ~기여함. / ~도모함. / ~인상적임.** 중 하나로 끝맺되, 연속된 학생에게 같은 종결 어미가 반복되지 않도록 고르게 섞어 사용한다.
+4. 금지 사항: 학생 이름이나 따옴표(" 또는 ')를 넣지 않으며, '완벽', '영재성', '동학년 대비', '최고' 등 과장된 표현은 피한다.
+${existingReportsSample.length > 0 ? `\n[이미 생성된 문장 목록 (표현 중복 회피용)]\n${existingReportsSample.slice(0, 20).join("\n")}` : ""}
 
 반드시 아래 JSON 형식으로만 응답하세요:
 {
@@ -2065,7 +2088,7 @@ ${JSON.stringify(anonymizedPayload, null, 2)}
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.78 }
+              generationConfig: { responseMimeType: "application/json", temperature: 0.85 }
             })
           });
         } catch (e) {
@@ -2129,8 +2152,8 @@ ${JSON.stringify(anonymizedPayload, null, 2)}
       if (isGenerating) return;
       const target = clubRows.find(r => r.id === rowId);
       if (!target) return;
-      if (!target.dept.trim() || !target.activity.trim()) {
-        return alert(`${target.no}번 ${target.name} 학생의 [부서]와 [활동 내용]을 먼저 입력해 주세요.`);
+      if (!target.dept.trim()) {
+        return alert(`${target.no}번 ${target.name} 학생의 [부서]를 먼저 선택해 주세요.`);
       }
 
       isGenerating = true;
@@ -2164,22 +2187,55 @@ ${JSON.stringify(anonymizedPayload, null, 2)}
       if (isGenerating) return;
       if (clubRows.length === 0) return alert("먼저 1단계에서 명렬표를 불러와 주세요.");
 
-      const forceOverwrite = document.getElementById("overwriteClubCheck").checked;
-      const filter = document.getElementById("deptFilterSelect").value;
-
-      const targets = clubRows.filter(row => {
-        const inFilter = matchesQuickOrDeptFilter(row, filter);
-        if (!inFilter) return false;
-        if (!row.dept.trim() || !row.activity.trim()) return false;
-
-        const hasReport = Boolean(row.report && row.report.trim());
-        if (!hasReport || row.dirty) return true;
-        return forceOverwrite;
+      const deptReadyRows = clubRows.filter(row => {
+        if (!matchesCurrentViewFilter(row)) return false;
+        return Boolean(row.dept && row.dept.trim());
       });
 
-      if (targets.length === 0) {
-        return alert("생성할 대상이 없습니다. [부서]와 [활동 내용]이 입력된 학생이 있는지 확인해 주세요.");
+      if (deptReadyRows.length === 0) {
+        return alert("생성할 대상이 없습니다. 먼저 학생의 [부서]를 선택해 주세요.");
       }
+
+      const existingCleanRows = deptReadyRows.filter(row => {
+        const hasReport = Boolean(row.report && row.report.trim());
+        return hasReport && !row.dirty;
+      });
+      const pendingOrDirtyRows = deptReadyRows.filter(row => {
+        const hasReport = Boolean(row.report && row.report.trim());
+        return !hasReport || row.dirty;
+      });
+
+      let forceOverwrite = false;
+      if (existingCleanRows.length > 0) {
+        forceOverwrite = confirm(
+          `이미 작성된 평어(${existingCleanRows.length}명)가 있습니다.\n` +
+          `기존·직접 수정된 평어까지 새 문장으로 모두 다시 산출할까요?\n\n` +
+          `• [확인]: 전체 덮어쓰기 (${deptReadyRows.length}명)\n` +
+          `• [취소]: 미생성·수정 학생만 산출 (${pendingOrDirtyRows.length}명, 기존 평어 유지)`
+        );
+      }
+
+      const targets = forceOverwrite ? deptReadyRows : pendingOrDirtyRows;
+      if (targets.length === 0) {
+        return showStatus("기존 평어를 모두 유지했습니다. 새로 산출할 미생성 학생이 없습니다.", 3500);
+      }
+
+      // 같은 부서 학생들을 함께 묶어 배치 생성하면 동일 부서 내 표현 중복을 AI가 한 번에 회피할 수 있음
+      const groupedByDept = {};
+      targets.forEach(item => {
+        const d = item.dept.trim();
+        if (!groupedByDept[d]) groupedByDept[d] = [];
+        groupedByDept[d].push(item);
+      });
+
+      const batches = [];
+      const BATCH_SIZE = 8;
+      Object.keys(groupedByDept).forEach(deptName => {
+        const deptList = groupedByDept[deptName];
+        for (let i = 0; i < deptList.length; i += BATCH_SIZE) {
+          batches.push(deptList.slice(i, i + BATCH_SIZE));
+        }
+      });
 
       isGenerating = true;
       document.getElementById("generateAllBtn").disabled = true;
@@ -2191,17 +2247,20 @@ ${JSON.stringify(anonymizedPayload, null, 2)}
       progBox.style.display = "block";
       progFill.style.width = "8%";
 
-      const BATCH_SIZE = 8;
       let completed = 0;
 
       try {
-        for (let i = 0; i < targets.length; i += BATCH_SIZE) {
-          const batch = targets.slice(i, i + BATCH_SIZE);
-          progText.textContent = `동아리 평어 생성 중... (${completed}/${targets.length}명 완료)`;
+        for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+          const batch = batches[bIdx];
+          const currentDeptName = batch[0].dept.trim();
+          progText.textContent = `[${currentDeptName}] 동아리 평어 생성 중... (${completed}/${targets.length}명 완료)`;
           progFill.style.width = Math.max(10, Math.round((completed / targets.length) * 100)) + "%";
 
-          const existingSamples = clubRows.filter(r => r.report && r.report.trim()).map(r => r.report.trim());
-          const results = await callGeminiClubGenerator(batch, existingSamples);
+          const sameDeptExistingSamples = clubRows
+            .filter(r => r.dept.trim() === currentDeptName && r.report && r.report.trim())
+            .map(r => r.report.trim());
+
+          const results = await callGeminiClubGenerator(batch, sameDeptExistingSamples);
           const resultMap = {};
           results.forEach(res => { if (res && res.id) resultMap[res.id] = res.report; });
 
